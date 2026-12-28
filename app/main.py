@@ -16,6 +16,7 @@ from .audit.pdf import build_pdf
 from .db import connect, init_db, one, rows
 from . import content, office
 from . import engines as engines_mod
+from .collect import maps as maps_collect
 from .seed import seed_demo
 
 BASE = Path(__file__).resolve().parent
@@ -389,6 +390,86 @@ def save_metric(
     finally:
         con.close()
     return RedirectResponse("/business/%d/competitors" % bid, status_code=303)
+
+
+@app.get("/add")
+def add_page(request: Request):
+    return templates.TemplateResponse(request=request, name="add.html", context={})
+
+
+@app.post("/api/lookup")
+def api_lookup(payload: dict):
+    """Collect public data for a business that has no website."""
+    name = (payload or {}).get("name", "").strip()
+    area = (payload or {}).get("area", "").strip()
+    maps_url = (payload or {}).get("maps_url") or None
+    fb = (payload or {}).get("facebook_url") or None
+    if not maps_url and not (name and area):
+        return {"ok": False, "error": "محتاج اسم النشاط والمنطقة، أو لينك مابس"}
+
+    res = maps_collect.collect(maps_url=maps_url, name=name, area=area)
+    if fb:
+        res["facebook"] = fb
+        res["facebook_readable"] = False
+    res["query"] = {"name": name, "area": area}
+    return res
+
+
+@app.post("/api/business/from-lookup")
+def api_from_lookup(payload: dict):
+    """Create a business from collected public data and audit it when possible."""
+    if not (payload or {}).get("ok"):
+        return {"ok": False, "error": "مفيش بيانات مجموعة"}
+    f = payload.get("fields") or {}
+    v = payload.get("verified") or {}
+    src = payload.get("source") or ""
+    notes = ["بيانات مجموعة من جوجل مابس: %s" % src]
+    if payload.get("facebook"):
+        notes.append("صفحة فيسبوك (غير مقروءة آليًا): %s" % payload["facebook"])
+    if f.get("lat"):
+        notes.append("الإحداثيات: %.6f, %.6f" % (f["lat"], f["lng"]))
+
+    con = connect()
+    try:
+        with con:
+            cur = con.execute(
+                "INSERT INTO businesses (name, sector, city, area, website, gmb_url, phone, whatsapp, address, notes, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    (payload.get("query") or {}).get("name") or f.get("name") or "نشاط",
+                    f.get("category") or "",
+                    (payload.get("query") or {}).get("area") or "",
+                    (payload.get("query") or {}).get("area") or "",
+                    f.get("website") if v.get("website") else "",
+                    src,
+                    f.get("phone") or "",
+                    "",
+                    f.get("address") or "",
+                    " · ".join(notes),
+                    datetime.now().isoformat(timespec="seconds"),
+                ),
+            )
+            bid = cur.lastrowid
+            if v.get("rating") and v.get("reviews"):
+                for key, val, note in (
+                    ("gmb_rating", str(f["rating"]), "من صفحة جوجل مابس"),
+                    ("gmb_reviews", str(f["reviews"]), "من صفحة جوجل مابس"),
+                ):
+                    con.execute(
+                        "INSERT INTO metrics (business_id, key, value, source, captured_at, note) VALUES (?, ?, ?, ?, ?, ?)",
+                        (bid, key, val, src, datetime.now().date().isoformat(), note),
+                    )
+    finally:
+        con.close()
+
+    audited = False
+    if v.get("website") and f.get("website"):
+        try:
+            engine.run_audit(bid)
+            audited = True
+        except Exception:  # noqa: BLE001
+            audited = False
+    return {"ok": True, "business_id": bid, "audited": audited}
 
 
 @app.get("/try")

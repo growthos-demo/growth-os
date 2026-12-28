@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نشاط من غير موقع — Growth OS</title>
+<link rel="stylesheet" href="/static/engines.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark"></span> Growth OS</a>
+  <nav>
+    <a href="/add" class="on">نشاط من غير موقع</a>
+    <a href="/try">ادخل لينك</a>
+    <a href="/engines">المحركات</a>
+    <a href="/office">مكتب الوكالة</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <p class="eyebrow">مسار خاص بالنشاطات اللي عندها صفحة فيسبوك ولوكيشن وبس</p>
+    <h1>اسم النشاط + المنطقة = بروفايل كامل</h1>
+    <p class="lead">بنجمع اللي متاح علنًا على جوجل مابس (الاسم، التقييم، عدد المراجعات، التصنيف، العنوان، التليفون، اللوكيشن)، وبنبني منه Business DNA وMarket Intelligence. أي حقل مش مقروء بيتوسم «غير متحقق» ومش بيتخترع. صفحة فيسبوك بتتخزن كمصدر بس، ومحتواها مش مقروء آليًا.</p>
+  </div>
+
+  <form id="f" class="trybox">
+    <input id="name" type="text" placeholder="اسم النشاط (مثال: عيادة طلّه لطب الأسنان)" required>
+    <input id="area" type="text" placeholder="المنطقة (مثال: محرم بك، الإسكندرية)" required>
+    <button id="go" class="btn primary" type="submit">اجمع البيانات</button>
+  </form>
+  <div class="trybox" style="margin-top:10px">
+    <input id="maps" type="text" placeholder="لينك جوجل مابس (اختياري، بيدّي دقة أعلى)">
+    <input id="fb" type="text" placeholder="لينك صفحة فيسبوك (اختياري، بيتخزن كمصدر)">
+  </div>
+  <p class="hint" id="hint">الجمع بياخد من 5 لـ20 ثانية.</p>
+
+  <section id="out" hidden>
+    <div class="block">
+      <div class="block-head"><h2>اللي اتجمع</h2><p id="src"></p></div>
+      <div class="rows" id="fields"></div>
+    </div>
+    <div class="block">
+      <div class="block-head"><h2>اللي مش متحقق</h2><p>مش بنخترع قيم مكانه.</p></div>
+      <div class="rows" id="missing"></div>
+    </div>
+    <button id="create" class="btn primary">أنشئ النشاط وابدأ التحليل</button>
+    <p class="hint" id="created"></p>
+  </section>
+</main>
+
+<style>
+.trybox{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.trybox input{flex:1;min-width:240px;background:#0b1216;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-family:inherit;font-size:13.5px}
+.trybox input:focus{outline:none;border-color:rgba(45,212,191,.55)}
+.hint{color:var(--muted);font-size:12px;margin:10px 0 0}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#2dd4bf;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{color:#f87171}
+.okmark{color:#a3e635}
+#create{margin-top:18px}
+</style>
+
+<script>
+let LOOKUP = null;
+const LABELS = { name:'اسم النشاط', rating:'التقييم', reviews:'عدد المراجعات', category:'التصنيف', address:'العنوان', phone:'التليفون', website:'الموقع', coordinates:'الإحداثيات' };
+
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const go = document.getElementById('go');
+  const hint = document.getElementById('hint');
+  const out = document.getElementById('out');
+  go.disabled = true; go.innerHTML = '<span class="spin"></span> بجمع…';
+  hint.textContent = 'بقرأ صفحة جوجل مابس…';
+  try {
+    const res = await fetch('/api/lookup', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name: document.getElementById('name').value.trim(),
+        area: document.getElementById('area').value.trim(),
+        maps_url: document.getElementById('maps').value.trim() || null,
+        facebook_url: document.getElementById('fb').value.trim() || null
+      })
+    });
+    const d = await res.json();
+    if (!d.ok) { hint.innerHTML = '<span class="err">' + (d.error || 'مش قادرين نجمع البيانات') + '</span>'; return; }
+    LOOKUP = d;
+    render(d);
+    hint.textContent = d.method === 'browser' ? 'قراءة كاملة بمتصفح ✓' : 'قراءة محدودة: التقييم والمراجعات محتاجين متصفح';
+  } catch (err) {
+    hint.innerHTML = '<span class="err">خطأ: ' + err.message + '</span>';
+  } finally { go.disabled = false; go.textContent = 'اجمع البيانات'; }
+});
+
+function render(d) {
+  const f = d.fields || {}, v = d.verified || {};
+  document.getElementById('src').innerHTML = 'المصدر: <a href="' + d.source + '" target="_blank" rel="noopener">صفحة جوجل مابس</a>';
+  document.getElementById('fields').innerHTML = Object.keys(LABELS).map(k => {
+    const has = v[k] && f[k] !== undefined && f[k] !== null && f[k] !== '';
+    let val = has ? f[k] : 'غير متحقق';
+    if (k === 'coordinates' && has) val = f.lat.toFixed(6) + ', ' + f.lng.toFixed(6);
+    return '<div class="row"><div class="row-main"><h4>' + LABELS[k] + ' <span class="tag sm">' + (has ? 'متحقق' : 'غير متحقق') + '</span></h4>' +
+      '<p>' + val + '</p></div><div class="row-src">' + (has ? '<a href="' + d.source + '" target="_blank" rel="noopener">مابس</a>' : '<span>—</span>') + '</div></div>';
+  }).join('');
+
+  const missing = Object.keys(LABELS).filter(k => !(v[k] && f[k]));
+  const extra = [];
+  if (d.facebook) extra.push('صفحة فيسبوك: مسجلة كمصدر، ومحتواها مش مقروء آليًا (login wall).');
+  if (!v.website) extra.push('الموقع: مش موجود على مابس، فالفحص الـ23 مش هيتشغل. البروفايل هيتبني من بيانات مابس بس.');
+  if (!v.category) extra.push('التصنيف: مش ظاهر في الصفحة، محتاج تأكيد من العميل.');
+  document.getElementById('missing').innerHTML =
+    (missing.length ? missing.map(k => '<div class="row"><div class="row-main"><h4>' + LABELS[k] + '</h4><p>مش موجود في البيانات العامة. اطلبه من العميل أو ارفعه يدويًا.</p></div></div>').join('') : '') +
+    extra.map(t => '<div class="row"><div class="row-main"><p>' + t + '</p></div></div>').join('');
+  document.getElementById('out').hidden = false;
+}
+
+document.getElementById('create').addEventListener('click', async () => {
+  if (!LOOKUP) return;
+  const btn = document.getElementById('create');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> بإنشاء…';
+  try {
+    const res = await fetch('/api/business/from-lookup', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(LOOKUP)
+    });
+    const d = await res.json();
+    if (d.ok) { window.location.href = '/business/' + d.business_id; return; }
+    document.getElementById('created').innerHTML = '<span class="err">' + (d.error || 'فشل الإنشاء') + '</span>';
+  } finally { btn.disabled = false; btn.textContent = 'أنشئ النشاط وابدأ التحليل'; }
+});
+</script>
+</body>
+</html>
