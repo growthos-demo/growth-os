@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}خطة 30 يوم — {{ b.name }}{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>خطة 30 يوم</h1>
+    <p class="muted">{{ b.name }} · {{ done }}/{{ total }} مهمة مكتملة</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/business/{{ b.id }}/report">التقرير</a>
+    <a class="btn primary" href="/business/{{ b.id }}/report.pdf">تحميل PDF</a>
+  </div>
+</div>
+
+{% if not weeks %}
+  <div class="card"><p>مفيش خطة لسه. شغّل الفحص الأول من صفحة النشاط.</p></div>
+{% endif %}
+
+{% for week in [1,2,3,4] %}
+  {% if weeks.get(week) %}
+  <section class="card">
+    <h2>الأسبوع {{ week }}</h2>
+    <p class="small muted">
+      {{ weeks[week]|length }} مهمة · تقديري {{ (weeks[week] | sum(attribute='minutes') / 60) | round(1) }} ساعة
+    </p>
+    <ul class="tasks">
+      {% for t in weeks[week] %}
+      <li class="{{ 'done' if t.done }}">
+        <form method="post" action="/business/{{ b.id }}/plan/toggle/{{ t.id }}" class="inline">
+          <button class="check {{ 'on' if t.done }}" type="submit" title="علّم كـمكتملة">{{ '✓' if t.done else '' }}</button>
+        </form>
+        <div class="task-body">
+          <strong>{{ t.title }}</strong>
+          {% if t.detail %}<p class="small">{{ t.detail }}</p>{% endif %}
+          <span class="small muted">تقديري {{ t.minutes }} دقيقة</span>
+        </div>
+        <form method="post" action="/business/{{ b.id }}/plan/{{ t.id }}/delete" class="inline">
+          <button class="btn tiny ghost" type="submit" title="احذف المهمة">حذف</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+{% endfor %}
+
+<section class="card">
+  <h2>أضف مهمة بنفسك</h2>
+  <form class="form" method="post" action="/business/{{ b.id }}/plan/add">
+    <div class="row">
+      <label>عنوان المهمة
+        <input type="text" name="title" required placeholder="مثال: أكتب صفحة عن زراعة الأسنان">
+      </label>
+      <label>الأسبوع
+        <select name="week">
+          <option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option>
+        </select>
+      </label>
+      <label>الوقت التقديري (دقايق)
+        <input type="number" name="minutes" value="30" min="5" max="600">
+      </label>
+    </div>
+    <label>تفاصيل
+      <input type="text" name="detail" placeholder="إيه اللي هيتعمل بالظبط">
+    </label>
+    <div class="actions"><button class="btn primary" type="submit">أضف المهمة</button></div>
+  </form>
+</section>
+
+{% endblock %}

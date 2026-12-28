@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}نشاط جديد — Growth OS{% endblock %}
+{% block content %}
+
+<h1>ملف نشاط جديد</h1>
+<p class="lead small">
+  اللي عليه نجمة إجبارية. الباقي مهم بس مش شرط دلوقتي — أي حاجة ناقصة هتظهر في التقرير
+  كـ«غير متحقق» بدل ما النظام يخمنها.
+</p>
+
+<form class="form card" method="post" action="/business/new">
+  <div class="row">
+    <label>اسم النشاط *
+      <input type="text" name="name" required placeholder="مثال: عيادة طلّه لطب الأسنان">
+    </label>
+    <label>القطاع
+      <input type="text" name="sector" placeholder="عيادة أسنان / صيدلية / مطعم / محل">
+    </label>
+  </div>
+  <div class="row">
+    <label>المحافظة / المدينة
+      <input type="text" name="city" placeholder="الإسكندرية">
+    </label>
+    <label>المنطقة
+      <input type="text" name="area" placeholder="محرم بك">
+    </label>
+  </div>
+  <div class="row">
+    <label>لينك الموقع
+      <input type="url" name="website" placeholder="https://example.com">
+      <span class="hint">لو مفيش موقع، سيبه فاضي — الفحص هيركّز على البيانات والتقييمات.</span>
+    </label>
+    <label>لينك صفحة النشاط على جوجل
+      <input type="url" name="gmb_url" placeholder="https://maps.app.goo.gl/...">
+    </label>
+  </div>
+  <div class="row">
+    <label>تليفون
+      <input type="text" name="phone" placeholder="+20 3 3951110">
+    </label>
+    <label>رقم واتساب
+      <input type="text" name="whatsapp" placeholder="+20 11 4309926">
+    </label>
+  </div>
+  <label>العنوان
+    <input type="text" name="address" placeholder="الشارع، رقم العمارة، المنطقة">
+  </label>
+  <label>ملاحظات
+    <textarea name="notes" rows="3" placeholder="مواعيد العمل، اعتمادات، أي حاجة مهمة"></textarea>
+  </label>
+
+  <div class="actions">
+    <button class="btn primary" type="submit">احفظ وافتح النشاط</button>
+    <a class="btn" href="/">إلغاء</a>
+  </div>
+</form>
+
+<p class="small muted">
+  بعد الحفظ هتضيف: تقييم جوجل وعدد المراجعات (بمصدرهم)، والمنافسين. الفحص محتاجهم
+  عشان يقدر يقارنك بحد.
+</p>
+
+{% endblock %}

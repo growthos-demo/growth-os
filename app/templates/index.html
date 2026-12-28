@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Growth OS — الأنشطة{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div>
+    <h1>فحص نمو النشاط</h1>
+    <p class="lead">
+      بتدخل بيانات نشاطك ومنافسينك، والنظام بيفحص موقعك ويطلع تقرير:
+      فين بتضيّع زبون، وإيه أول 3 حاجات تعملها، وخطة 30 يوم.
+      كل رقم جنبه مصدره، وأي رقم مش متحقق منه بيتكتب «غير متحقق» مش بيتخمن.
+    </p>
+  </div>
+  <a class="btn primary" href="/business/new">أضف نشاط جديد</a>
+</section>
+
+{% if businesses %}
+<div class="grid">
+  {% for b in businesses %}
+  <article class="card">
+    <div class="card-head">
+      <h2><a href="/business/{{ b.id }}">{{ b.name }}</a></h2>
+      {% if b.last_audit and b.last_audit.summary.overall is not none %}
+        <div class="score {{ 'good' if b.last_audit.summary.overall >= 70 else ('mid' if b.last_audit.summary.overall >= 45 else 'bad') }}">
+          {{ b.last_audit.summary.overall }}%
+        </div>
+      {% endif %}
+    </div>
+    <p class="muted">{{ b.sector }}{% if b.area %} · {{ b.area }}{% endif %}{% if b.city %} · {{ b.city }}{% endif %}</p>
+    {% if b.last_audit %}
+      <p class="small muted">
+        آخر فحص: <span dir="ltr">{{ b.last_audit.created_at[:10] }}</span> ·
+        {{ b.last_audit.findings|length }} فجوة ·
+        <span dir="ltr">{{ b.task_done }}/{{ b.task_total }}</span> مهمة مكتملة
+      </p>
+      <div class="actions">
+        <a class="btn" href="/business/{{ b.id }}/report">التقرير</a>
+        <a class="btn" href="/business/{{ b.id }}/plan">خطة 30 يوم</a>
+      </div>
+    {% else %}
+      <p class="small muted">لسه مفيش فحص. افتح النشاط وشغّل الفحص.</p>
+      <div class="actions"><a class="btn primary" href="/business/{{ b.id }}">افتح النشاط</a></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty card">
+  <p>مفيش أنشطة لسه. اضغط «أضف نشاط جديد» وابدأ بملف النشاط.</p>
+</div>
+{% endif %}
+
+{% endblock %}

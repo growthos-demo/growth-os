@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المحركات الاثنا عشر — Growth OS</title>
+<link rel="stylesheet" href="/static/engines.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark"></span> Growth OS</a>
+  <nav>
+    <a href="/engines" class="on">المحركات</a>
+    <a href="/office">مكتب الوكالة</a>
+    <a href="/business/1/report">التقرير</a>
+    <a href="/">الموقع</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <p class="eyebrow">12 محرك · منتج واحد</p>
+    <h1>المحركات الاثنا عشر</h1>
+    <p class="lead">كل محرك بيقول حالته الحقيقية: شغال على بيانات فعلية، أو محتاج بيانات منك، أو محتاج ربط حسابك. مفيش محرك بيدّعي إنه قرأ بيانات مش موجودة.</p>
+    <div class="legend-row">
+      <span class="chip ok">شغال على بيانات حقيقية</span>
+      <span class="chip warn">محتاج بيانات منك</span>
+      <span class="chip wait">محتاج ربط حسابك</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    {% for e in engines %}
+    <a class="card {{ e.status }}" href="/engine/{{ e.key }}">
+      <div class="card-top">
+        <span class="num">{{ '%02d' % e.n }}</span>
+        <span class="chip {{ status_class[e.status] }}">{{ status_label[e.status] }}</span>
+      </div>
+      <h3>{{ e.ar }}</h3>
+      <p class="en">{{ e.en }}</p>
+      <p class="one">{{ e.one }}</p>
+      <span class="go">افتح المحرك ←</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <p class="foot">الأرقام كلها من فحص {{ biz.name }} بتاريخ {{ audit_date }}، وكل رقم في أي محرك بيطلع بمصدره.</p>
+</main>
+</body>
+</html>

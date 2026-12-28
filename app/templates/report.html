@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}تقرير {{ b.name }} — Growth OS{% endblock %}
+{% block content %}
+
+{% set s = r.summary %}
+{% set base = r.baseline %}
+
+<div class="page-head">
+  <div>
+    <h1>تقرير فحص النمو</h1>
+    <p class="muted">{{ b.name }} · <span dir="ltr">{{ r.created_at[:10] }}</span> · {{ r.results|length }} فحص</p>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="/business/{{ b.id }}/report.pdf">تحميل PDF</a>
+    <a class="btn" href="/business/{{ b.id }}/plan">خطة 30 يوم</a>
+    <form method="post" action="/business/{{ b.id }}/audit" class="inline">
+      <button class="btn" type="submit">إعادة الفحص</button>
+    </form>
+  </div>
+</div>
+
+<section class="card scorecard">
+  <div class="overall">
+    <div class="big {{ 'good' if s.overall and s.overall >= 70 else ('mid' if s.overall and s.overall >= 45 else 'bad') }}">
+      {{ s.overall if s.overall is not none else '—' }}%
+    </div>
+    <p class="small muted">درجة الفحص الكلية — مبنية على {{ s.counts.pass + s.counts.warn + s.counts.fail }} فحص، مش على رأي</p>
+  </div>
+  <div class="axes">
+    {% for axis, label in AXES.items() %}
+      {% set val = s.axes[axis] %}
+      <div class="axis">
+        <div class="axis-top">
+          <span>{{ label }}</span>
+          <strong>{{ val if val is not none else '—' }}{% if val is not none %}%{% endif %}</strong>
+        </div>
+        <div class="bar"><span style="width: {{ val or 0 }}%"></span></div>
+        <p class="small muted">{{ AXIS_HINT[axis] }}</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>الملخص التنفيذي</h2>
+  <ul class="bullets">
+    {% set crit = r.findings | selectattr('severity', 'equalto', 'حرج') | list %}
+    {% for f in (crit[:2] if crit else r.findings[:2]) %}
+      <li><strong>{{ f.label }}:</strong> {{ f.evidence }}</li>
+    {% endfor %}
+    {% if base.reviews and base.top_competitor_reviews %}
+      <li><strong>المراجعات:</strong> عندك {{ base.reviews }}، وأكبر منافس مسجّل عنده {{ base.top_competitor_reviews }}.</li>
+    {% endif %}
+    {% if r.opportunities %}
+      <li><strong>أول حاجة تشتغل عليها:</strong> {{ r.opportunities[0].title }} — تقديري {{ r.opportunities[0].effort_hours }} ساعة.</li>
+    {% endif %}
+    {% if s.counts.unknown %}
+      <li class="muted"><strong>{{ s.counts.unknown }} فحص</strong> مالوش بيانات كفاية — مسجّلينه «غير متحقق» بدل ما نخمنه.</li>
+    {% endif %}
+  </ul>
+</section>
+
+{% if r.metrics %}
+<section class="card">
+  <h2>الأرقام المتحققة ومصادرها</h2>
+  <table class="tbl">
+    <thead><tr><th>الرقم</th><th>القيمة</th><th>المصدر</th><th>ملاحظة</th></tr></thead>
+    <tbody>
+      {% for k, m in r.metrics.items() %}
+      <tr>
+        <td>{{ 'تقييم جوجل' if k == 'gmb_rating' else ('عدد المراجعات' if k == 'gmb_reviews' else k) }}</td>
+        <td><strong>{{ m.value }}</strong></td>
+        <td class="small">{% if m.source %}<a href="{{ m.source }}" target="_blank" rel="noopener">{{ m.source }}</a>{% else %}—{% endif %}</td>
+        <td class="small">{{ m.note or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% for k, m in r.metrics.items() %}
+    {% if m.note and ('تعارض' in m.note or 'متضارب' in m.note) %}
+      <p class="alert">تعارض مصادر على «{{ m.value }}»: {{ m.note }}</p>
+    {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if r.strengths %}
+<section class="card">
+  <h2>نقاط القوة</h2>
+  <ul class="checks">
+    {% for f in r.strengths %}
+      <li><span class="badge ok">سليم</span> <strong>{{ f.label }}</strong> — {{ f.evidence }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>الفجوات بالتفصيل</h2>
+  {% for axis, label in AXES.items() %}
+    {% set items = r.findings | selectattr('axis', 'equalto', axis) | list %}
+    {% if items %}
+      <h3 class="axis-title">{{ label }}</h3>
+      <table class="tbl findings">
+        <thead>
+          <tr><th>الخطورة</th><th>الفحص</th><th>الدليل</th><th>الثقة</th><th>المصدر</th></tr>
+        </thead>
+        <tbody>
+          {% for f in items %}
+          <tr>
+            <td><span class="badge {{ 'bad' if f.severity == 'حرج' else ('warn' if f.severity == 'مهم' else 'soft') }}">{{ f.severity }}</span></td>
+            <td>
+              <strong>{{ f.label }}</strong>
+              {% if f.fix %}<div class="small muted">الإصلاح: {{ f.fix }}</div>{% endif %}
+            </td>
+            <td class="small">{{ f.evidence }}{% if f.note %}<div class="muted">{{ f.note }}</div>{% endif %}</td>
+            <td class="small">{{ f.confidence }}</td>
+            <td class="small">{% if f.source %}<a href="{{ f.source }}" target="_blank" rel="noopener">افتح</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  {% endfor %}
+  {% if not r.findings %}<p>مفيش فجوات مسجلة في الفحص ده.</p>{% endif %}
+</section>
+
+{% if r.opportunities %}
+<section class="card">
+  <h2>الفرص مرتبة</h2>
+  {% for o in r.opportunities %}
+  <article class="opp">
+    <header>
+      <span class="num">{{ loop.index }}</span>
+      <h3>{{ o.title }}</h3>
+      <span class="tag">أثر {{ o.impact }}</span>
+      <span class="tag ghost">تقديري {{ o.effort_hours }} ساعة</span>
+    </header>
+    <ul class="why">
+      {% for item in (o.why_items or [o.why]) %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+    <ul class="small">
+      {% for t in o.tasks %}<li>{{ t.title }} <span class="muted">({{ t.minutes }} د)</span></li>{% endfor %}
+    </ul>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if r.competitors %}
+<section class="card">
+  <h2>مقارنة المنافسين</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th>المنافس</th><th>التقييم</th><th>المراجعات</th><th>واتساب على الموقع</th><th>حجز أونلاين</th><th>زمن الرد</th><th>المصدر</th></tr>
+    </thead>
+    <tbody>
+      {% for c in r.competitors %}
+      <tr>
+        <td>
+          <strong>{{ c.name }}</strong>
+          {% if c.website %}<div class="small"><a href="{{ c.website }}" target="_blank" rel="noopener">الموقع</a></div>{% endif %}
+        </td>
+        <td>{{ c.rating if c.rating is not none else 'غير متحقق' }}</td>
+        <td>{{ c.review_count if c.review_count is not none else 'غير متحقق' }}</td>
+        <td>{{ 'نعم' if c.wa else ('لا' if c.site_ok else '—') }}</td>
+        <td>{{ 'نعم' if c.booking else ('لا' if c.site_ok else '—') }}</td>
+        <td>{{ c.response_ms ~ ' مللي' if c.response_ms else '—' }}</td>
+        <td class="small">{% if c.source %}<a href="{{ c.source }}" target="_blank" rel="noopener">المصدر</a>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">التقييم وعدد المراجعات من المصادر المكتوبة في ملف النشاط. «غير متحقق» يعني مفيش مصدر مسجّل — مش صفر ومش تخمين.</p>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>خطة 30 يوم</h2>
+  <div class="weeks-mini">
+    {% for w in r.weeks %}
+      <div class="wmini">
+        <span class="small muted">{{ w.title }}</span>
+        <strong>{{ w.count }} مهمة</strong>
+        <span class="small muted">تقديري {{ (w.minutes / 60) | round(1) }} ساعة</span>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="actions"><a class="btn" href="/business/{{ b.id }}/plan">افتح الخطة وعلّم المهام</a></div>
+</section>
+
+<section class="card">
+  <h2>المنهجية والحدود</h2>
+  <p class="small">
+    الفحص بيقرأ صفحة الموقع زي ما هي في HTML الأولي، ويقيس إشارات محددة: العنوان، الوصف، العنوان الرئيسي،
+    البيانات المنظمة، روابط الاتصال والواتساب، نموذج الحجز، طول النص، وزن الصفحة، وزمن الاستجابة.
+    كل فحص بيطلع نتيجته ودليله. الأرقام اللي بتيجي من جوجل أو من مصادر خارجية مسجلة بمصدرها في ملف النشاط،
+    وأي رقم مش متحقق منه بيتكتب «غير متحقق» أو «تقديري».
+  </p>
+  <p class="small muted">
+    الحدود: (1) المحتوى اللي بيظهر بعد تشغيل جافاسكريبت ممكن يكون موجود وإحنا مش شايفينه في HTML الأولي،
+    والفحص بيقولك لما يشك في كده. (2) زمن الاستجابة مقاس من سيرفر الفحص، مش من موبايل زائر في الإسكندرية.
+    (3) التقرير بيقيس إشارات، مش مبيعات — مفيش وعد بنتيجة.
+  </p>
+</section>
+
+{% endblock %}

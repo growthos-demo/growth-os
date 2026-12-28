@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}البيانات والمنافسين — {{ b.name }}{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>البيانات والمنافسين</h1>
+    <p class="muted">{{ b.name }}</p>
+  </div>
+  <div class="actions"><a class="btn" href="/business/{{ b.id }}">رجوع للنشاط</a></div>
+</div>
+
+<section class="card">
+  <h2>أرقامك المتحققة</h2>
+  <p class="small muted">
+    الرقم من غير مصدر مش رقم. اكتب لينك الصفحة اللي شفت عليها الرقم (صفحة جوجل، موقعك، أي دليل موثوق).
+    لو لقيت رقمين مختلفين، اكتب التضارب في خانة الملاحظة — النظام بيعرضه في التقرير بدل ما يختار واحد ويخبّي التاني.
+  </p>
+  <div class="split">
+    {% set rating = metrics.get('gmb_rating') %}
+    <form class="form" method="post" action="/business/{{ b.id }}/metrics">
+      <input type="hidden" name="key" value="gmb_rating">
+      <h3>تقييم جوجل</h3>
+      <label>القيمة
+        <input type="text" name="value" value="{{ rating.value if rating else '' }}" placeholder="4.8">
+      </label>
+      <label>المصدر
+        <input type="url" name="source" value="{{ rating.source if rating else '' }}" placeholder="https://...">
+      </label>
+      <label>ملاحظة
+        <textarea name="note" rows="2">{{ rating.note if rating else '' }}</textarea>
+      </label>
+      <div class="actions"><button class="btn" type="submit">احفظ</button></div>
+    </form>
+
+    {% set reviews = metrics.get('gmb_reviews') %}
+    <form class="form" method="post" action="/business/{{ b.id }}/metrics">
+      <input type="hidden" name="key" value="gmb_reviews">
+      <h3>عدد المراجعات</h3>
+      <label>القيمة
+        <input type="text" name="value" value="{{ reviews.value if reviews else '' }}" placeholder="198">
+      </label>
+      <label>المصدر
+        <input type="url" name="source" value="{{ reviews.source if reviews else '' }}" placeholder="https://...">
+      </label>
+      <label>ملاحظة
+        <textarea name="note" rows="2">{{ reviews.note if reviews else '' }}</textarea>
+      </label>
+      <div class="actions"><button class="btn" type="submit">احفظ</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="card">
+  <h2>المنافسين ({{ competitors|length }})</h2>
+  {% if competitors %}
+  <table class="tbl">
+    <thead><tr><th>المنافس</th><th>الموقع</th><th>التقييم</th><th>المراجعات</th><th>المصدر</th><th></th></tr></thead>
+    <tbody>
+      {% for c in competitors %}
+      <tr>
+        <td><strong>{{ c.name }}</strong>{% if c.note %}<div class="small muted">{{ c.note }}</div>{% endif %}</td>
+        <td class="small">{% if c.website %}<a href="{{ c.website }}" target="_blank" rel="noopener">{{ c.website }}</a>{% else %}—{% endif %}</td>
+        <td>{{ c.rating if c.rating is not none else 'غير متحقق' }}</td>
+        <td>{{ c.review_count if c.review_count is not none else 'غير متحقق' }}</td>
+        <td class="small">{% if c.source %}<a href="{{ c.source }}" target="_blank" rel="noopener">افتح</a>{% else %}—{% endif %}</td>
+        <td>
+          <form method="post" action="/business/{{ b.id }}/competitors/{{ c.id }}/delete" class="inline">
+            <button class="btn tiny ghost" type="submit">حذف</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="small">لسه مفيش منافسين. ضيف 3 على الأقل عشان المقارنة تبقى مفيدة.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>أضف منافس</h2>
+  <form class="form" method="post" action="/business/{{ b.id }}/competitors/add">
+    <div class="row">
+      <label>اسم المنافس *
+        <input type="text" name="name" required placeholder="مركز رويال للأسنان">
+      </label>
+      <label>لينك الموقع
+        <input type="url" name="website" placeholder="https://...">
+      </label>
+    </div>
+    <div class="row">
+      <label>التقييم
+        <input type="text" name="rating" placeholder="4.9 — سيبه فاضي لو مش متحقق">
+      </label>
+      <label>عدد المراجعات
+        <input type="text" name="review_count" placeholder="824">
+      </label>
+    </div>
+    <label>مصدر الرقم
+      <input type="url" name="source" placeholder="https://... الصفحة اللي فيها التقييم">
+    </label>
+    <label>ملاحظة
+      <input type="text" name="note" placeholder="الفرع، مصدر تاني، أي تفصيلة">
+    </label>
+    <div class="actions"><button class="btn primary" type="submit">أضف المنافس</button></div>
+  </form>
+</section>
+
+{% endblock %}

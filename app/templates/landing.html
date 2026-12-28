@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="{{ c.lang }}" dir="{{ c.dir }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ c.brand }} — {{ c.hero.title_1 }} {{ c.hero.title_2 }}</title>
+<meta name="description" content="{{ c.hero.sub }}">
+<link rel="stylesheet" href="/static/landing.css">
+</head>
+<body class="lp">
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#14B8A6"/>
+        </linearGradient></defs>
+        <path d="M16 2 29 9v14L16 30 3 23V9z" fill="none" stroke="url(#lg)" stroke-width="1.6"/>
+        <path d="M16 9.5 23 13.3v7.4L16 24.5 9 20.7v-7.4z" fill="url(#lg)" opacity=".18"/>
+        <circle cx="16" cy="17" r="2.6" fill="url(#lg)"/>
+      </svg>
+      <span>{{ c.brand }}</span>
+    </a>
+    <nav class="nav-links">
+      {% for href, label in c.nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+    </nav>
+    <div class="nav-actions">
+      <a class="lang" href="/?lang={{ c.other_lang }}">{{ c.other_label }}</a>
+      <a class="btn sm primary" href="/app">{{ c.nav_cta }}</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow"><i></i>{{ c.hero.eyebrow }}</span>
+      <h1>{{ c.hero.title_1 }}<br><em>{{ c.hero.title_2 }}</em></h1>
+      <p class="lede">{{ c.hero.sub }}</p>
+      <div class="cta-row">
+        <a class="btn primary lg" href="/app">{{ c.hero.cta1 }}</a>
+        <a class="btn ghost lg" href="/office">{{ c.hero.cta2 }}</a>
+      </div>
+      <p class="micro">{{ c.hero.note }}</p>
+    </div>
+
+    <div class="hero-art">
+      <div class="iso-card">
+        <svg viewBox="0 0 560 430" class="iso" aria-hidden="true">
+  <defs>
+    <radialGradient id="hg" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#14B8A6" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#14B8A6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="deskTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d4a46"/><stop offset="1" stop-color="#0f2b29"/>
+    </linearGradient>
+    <linearGradient id="floorF" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c2b28"/><stop offset="1" stop-color="#06100f"/>
+    </linearGradient>
+    <radialGradient id="ring"><stop offset="0" stop-color="#2DD4BF" stop-opacity=".5"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/></radialGradient>
+  </defs>
+
+  <ellipse cx="280" cy="215" rx="250" ry="180" fill="url(#hg)"/>
+
+  <!-- floor -->
+  <g transform="translate(280 250)">
+    <path d="M0 -118 L228 0 L0 118 L-228 0 Z" fill="url(#floorF)" stroke="#1f5a53" stroke-width="1.2"/>
+    <g stroke="#1a4f49" stroke-width=".7" opacity=".65">
+      <path d="M-57 -88 L171 30"/><path d="M-114 -59 L114 59"/><path d="M-171 -30 L57 88"/>
+      <path d="M57 -88 L-171 30"/><path d="M114 -59 L-114 59"/><path d="M171 -30 L-57 88"/>
+    </g>
+    <path d="M0 -118 L228 0 L0 118 L-228 0 Z" fill="none" stroke="#2f7d73" stroke-width="1.2" opacity=".5"/>
+  </g>
+
+  <!-- desk left -->
+  <g transform="translate(150 250)">
+    <ellipse cx="60" cy="34" rx="86" ry="42" fill="url(#ring)"/>
+    <path d="M0 0 L60 -30 L120 0 L60 30 Z" fill="url(#deskTop)" stroke="#2f6b64"/>
+    <path d="M0 0 L60 30 L60 58 L0 28 Z" fill="#0a1a19" stroke="#2f6b64"/>
+    <path d="M120 0 L60 30 L60 58 L120 28 Z" fill="#0e2220" stroke="#2f6b64"/>
+    <path d="M44 -44 L72 -30 L72 -8 L44 -22 Z" fill="#0d3a36" stroke="#4ee0cc" stroke-width="1.2"/>
+    <path d="M72 -30 L86 -37 L86 -15 L72 -8 Z" fill="#0b2b29" stroke="#3ad2c0" opacity=".85"/>
+    <circle cx="60" cy="-46" r="12" fill="#08110f" stroke="#5EEAD4" stroke-width="1.6"/>
+    <circle cx="60" cy="-46" r="3.4" fill="#5EEAD4"/>
+  </g>
+
+  <!-- desk right -->
+  <g transform="translate(300 250)">
+    <ellipse cx="60" cy="34" rx="86" ry="42" fill="url(#ring)"/>
+    <path d="M0 0 L60 -30 L120 0 L60 30 Z" fill="url(#deskTop)" stroke="#2f6b64"/>
+    <path d="M0 0 L60 30 L60 58 L0 28 Z" fill="#0a1a19" stroke="#2f6b64"/>
+    <path d="M120 0 L60 30 L60 58 L120 28 Z" fill="#0e2220" stroke="#2f6b64"/>
+    <path d="M44 -44 L72 -30 L72 -8 L44 -22 Z" fill="#0d3a36" stroke="#4ee0cc" stroke-width="1.2"/>
+    <path d="M72 -30 L86 -37 L86 -15 L72 -8 Z" fill="#0b2b29" stroke="#3ad2c0" opacity=".85"/>
+    <circle cx="60" cy="-46" r="12" fill="#08110f" stroke="#A3E635" stroke-width="1.6"/>
+    <circle cx="60" cy="-46" r="3.4" fill="#A3E635"/>
+  </g>
+
+  <!-- desk front -->
+  <g transform="translate(225 318)">
+    <ellipse cx="60" cy="34" rx="86" ry="42" fill="url(#ring)"/>
+    <path d="M0 0 L60 -30 L120 0 L60 30 Z" fill="url(#deskTop)" stroke="#2f6b64"/>
+    <path d="M0 0 L60 30 L60 58 L0 28 Z" fill="#0a1a19" stroke="#2f6b64"/>
+    <path d="M120 0 L60 30 L60 58 L120 28 Z" fill="#0e2220" stroke="#2f6b64"/>
+    <circle cx="60" cy="-46" r="12" fill="#08110f" stroke="#5EEAD4" stroke-width="1.6"/>
+    <circle cx="60" cy="-46" r="3.4" fill="#5EEAD4"/>
+  </g>
+
+  <!-- floating output chips -->
+  <g transform="translate(58 96)">
+    <rect width="150" height="34" rx="10" fill="#07120f" stroke="#1f5a53"/>
+    <circle cx="16" cy="17" r="4" fill="#5EEAD4"/>
+    <text x="34" y="22" fill="#cfe9e4" font-size="12" font-family="monospace" direction="ltr" text-anchor="start">23 checks</text>
+  </g>
+  <g transform="translate(352 70)">
+    <rect width="150" height="34" rx="10" fill="#07120f" stroke="#1f5a53"/>
+    <circle cx="16" cy="17" r="4" fill="#A3E635"/>
+    <text x="34" y="22" fill="#cfe9e4" font-size="12" font-family="monospace" direction="ltr" text-anchor="start">16 tasks</text>
+  </g>
+  <g transform="translate(196 24)">
+    <rect width="168" height="34" rx="10" fill="#07120f" stroke="#1f5a53"/>
+    <circle cx="16" cy="17" r="4" fill="#F59E0B"/>
+    <text x="34" y="22" fill="#cfe9e4" font-size="12" font-family="monospace" direction="ltr" text-anchor="start">score 40%</text>
+  </g>
+
+  <!-- connectors -->
+  <g stroke="#1f5a53" stroke-dasharray="4 5" fill="none">
+    <path d="M133 130 C 133 160, 190 170, 205 200"/>
+    <path d="M427 104 C 427 150, 400 175, 385 205"/>
+    <path d="M280 58 L280 130"/>
+  </g>
+</svg>
+      </div>
+
+      {% set L = live or c.live %}
+      <div class="live-card">
+        <div class="lc-head">
+          <span class="pulse"></span>
+          <span class="mono">{{ L.tag }} · {{ L.date }}</span>
+          <span class="lc-score">{{ L.score }}%</span>
+        </div>
+        <div class="lc-grid">
+          {% for label, val in L.rows %}
+          <div class="lc-row"><span>{{ label }}</span><b class="{{ 'warn' if val|string == '14%' else '' }}">{{ val }}</b></div>
+          {% endfor %}
+        </div>
+        <div class="lc-foot">
+          {% for chip in L.chips %}<span class="chip">{{ chip }}</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="stats">
+      {% for num, label in c.stats %}
+      <div class="stat"><b>{{ num }}</b><span>{{ label }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="problem">
+  <div class="wrap">
+    <h2 class="h2">{{ c.problem.title }}</h2>
+    <p class="sub">{{ c.problem.sub }}</p>
+    <div class="grid3">
+      {% for title, body in c.problem.cards %}
+      <article class="card">
+        <span class="num-mark">{{ "%02d"|format(loop.index) }}</span>
+        <h3>{{ title }}</h3>
+        <p>{{ body }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="how">
+  <div class="wrap">
+    <h2 class="h2">{{ c.how.title }}</h2>
+    <div class="steps">
+      {% for n, title, body in c.how.steps %}
+      <div class="step">
+        <span class="step-n">{{ n }}</span>
+        <h3>{{ title }}</h3>
+        <p>{{ body }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="office">
+  <div class="wrap office-grid">
+    <div class="office-copy">
+      <h2 class="h2">{{ c.office.title }}</h2>
+      <p class="sub">{{ c.office.sub }}</p>
+      <ul class="ticks">
+        {% for b in c.office.bullets %}<li>{{ b }}</li>{% endfor %}
+      </ul>
+      <a class="btn primary" href="/office">{{ c.office.cta }}</a>
+    </div>
+    <div class="office-art">
+      <div class="monitor">
+        <div class="monitor-bar"><i></i><i></i><i></i><span class="mono">growth-os / office</span></div>
+        <div class="monitor-body">
+          <div class="mini-rail"></div>
+          <div class="mini-stage">
+            <svg viewBox="0 0 420 260" class="mini-iso" aria-hidden="true">
+              <path d="M210 130 L370 40 L370 150 L210 240 Z" fill="#0d1f1e" stroke="#1f4d48" stroke-width=".8"/>
+              <path d="M210 130 L50 40 L50 150 L210 240 Z" fill="#0a1817" stroke="#1f4d48" stroke-width=".8"/>
+              <g stroke="#1b4a45" stroke-width=".5" opacity=".7">
+                <path d="M90 60 L250 150"/><path d="M130 40 L290 130"/><path d="M170 20 L330 110"/>
+                <path d="M330 60 L170 150"/><path d="M290 40 L130 130"/><path d="M250 20 L90 110"/>
+              </g>
+              <g fill="#123330" stroke="#3ad2c0" stroke-width=".7">
+                <path d="M150 140 l22 -12 22 12 -22 12z"/><path d="M250 100 l22 -12 22 12 -22 12z"/>
+                <path d="M200 180 l22 -12 22 12 -22 12z"/>
+              </g>
+              <g fill="#5EEAD4"><circle cx="172" cy="132" r="3.4"/><circle cx="272" cy="92" r="3.4"/><circle cx="222" cy="172" r="3.4"/></g>
+            </svg>
+            <div class="mini-panel">
+              <span class="mono">TASKS</span><b>16</b>
+              <span class="mono">APPROVALS</span><b class="warn">3</b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="deliverables">
+  <div class="wrap">
+    <h2 class="h2">{{ c.deliverables.title }}</h2>
+    <div class="grid4">
+      {% for title, body in c.deliverables["items"] %}
+      <article class="card sm"><h3>{{ title }}</h3><p>{{ body }}</p></article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="honesty">
+  <div class="wrap">
+    <h2 class="h2">{{ c.honesty.title }}</h2>
+    <p class="sub">{{ c.honesty.sub }}</p>
+    <div class="honesty">
+      {% for title, body in c.honesty["items"] %}
+      <div class="h-row">
+        <span class="tag {{ ['ok','est','unk'][loop.index0] }}">{{ title }}</span>
+        <p>{{ body }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="case">
+  <div class="wrap">
+    <span class="eyebrow"><i></i>{{ c.case.eyebrow }}</span>
+    <h2 class="h2">{{ c.case.title }}</h2>
+    <p class="sub">{{ c.case.sub }}</p>
+    <div class="metrics">
+      {% for val, label in c.case.metrics %}
+      <div class="metric"><b>{{ val }}</b><span>{{ label }}</span></div>
+      {% endfor %}
+    </div>
+    <p class="micro">{{ c.case.note }}</p>
+    <a class="btn ghost" href="/business/1/report">{{ c.case.cta }}</a>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap narrow">
+    <h2 class="h2">{{ c.faq.title }}</h2>
+    {% for q, a in c.faq["items"] %}
+    <details class="faq">
+      <summary>{{ q }}</summary>
+      <p>{{ a }}</p>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap final-in">
+    <h2>{{ c.final.title }}</h2>
+    <p>{{ c.final.sub }}</p>
+    <div class="cta-row center">
+      <a class="btn primary lg" href="/app">{{ c.final.cta1 }}</a>
+      <a class="btn ghost lg" href="/office">{{ c.final.cta2 }}</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="logo small" href="/"><span>{{ c.brand }}</span></a>
+      <p class="micro">{{ c.footer.tagline }}</p>
+    </div>
+    <div class="foot-links">
+      <a href="/app">App</a><a href="/office">Office</a><a href="/health">Status</a>
+      <a href="/?lang={{ c.other_lang }}">{{ c.other_label }}</a>
+    </div>
+  </div>
+  <div class="wrap"><p class="micro muted">{{ c.footer.note }}</p></div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتب الوكالة — Growth OS</title>
+<link rel="stylesheet" href="/static/office.css">
+</head>
+<body class="ofc">
+
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#14B8A6"/>
+        </linearGradient></defs>
+        <path d="M16 2 29 9v14L16 30 3 23V9z" fill="none" stroke="url(#bg1)" stroke-width="1.6"/>
+        <circle cx="16" cy="17" r="2.8" fill="url(#bg1)"/>
+      </svg>
+      <span>Growth OS</span>
+      <em>مكتب الوكالة</em>
+    </div>
+
+    <div class="biz" id="bizBox">
+      <span class="dot"></span>
+      <div>
+        <b id="bizName">—</b>
+        <small id="bizMeta">—</small>
+      </div>
+    </div>
+
+    <div class="hud">
+      <div class="hud-chip"><span>المهام</span><b id="hudTasks">—</b></div>
+      <div class="hud-chip"><span>الموافقات</span><b id="hudAppr" class="warn">—</b></div>
+      <div class="hud-chip"><span>الدرجة</span><b id="hudScore">—</b></div>
+      <div class="hud-chip"><span>الفجوات</span><b id="hudGaps">—</b></div>
+    </div>
+
+    <div class="top-actions">
+      <a class="btn ghost sm" href="/">الموقع</a>
+      <a class="btn ghost sm" href="/engines">المحركات</a>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="gl"></canvas>
+      <svg id="scene" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="labels" id="labels"></div>
+      <div class="stage-top">
+        <div class="live" id="live"><span class="dot"></span><span id="liveText">جاهز</span></div>
+        <div class="stage-actions">
+          <div class="legend">
+            <span><i class="sw working"></i> شغال</span>
+            <span><i class="sw done"></i> خلّص</span>
+            <span><i class="sw queued"></i> في الانتظار</span>
+          </div>
+          <button id="runBtn" class="btn primary">ابدأ التحليل</button>
+        </div>
+      </div>
+      <div class="scan" id="scan"></div>
+      <div class="stage-hint" id="hint">اضغط على أي وكيل تشوف دوره ومخرجاته</div>
+
+      <div class="run-card" id="runCard">
+        <div class="rc-head"><span class="mono">LAST RUN</span><span id="rcTime">—</span></div>
+        <div class="rc-grid">
+          <div><b id="rcScore">—</b><span>الدرجة</span></div>
+          <div><b id="rcGaps">—</b><span>فجوة</span></div>
+          <div><b id="rcTasks">—</b><span>مهمة</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel">
+    <div class="tabs" id="tabs">
+      <button data-tab="team" class="on">الفريق</button>
+      <button data-tab="tasks">المهام</button>
+      <button data-tab="approvals">الموافقات</button>
+      <button data-tab="report">التقرير</button>
+    </div>
+    <div class="tab-body" id="panelBody"><div class="loading">بيحمّل…</div></div>
+  </aside>
+
+  <footer class="team-bar" id="teamBar"></footer>
+
+</div>
+
+<script src="/static/office.js"></script>
+<script type="module" src="/static/office3d.js"></script>
+</body>
+</html>

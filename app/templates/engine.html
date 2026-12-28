@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ engine.ar }} — Growth OS</title>
+<link rel="stylesheet" href="/static/engines.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark"></span> Growth OS</a>
+  <nav>
+    <a href="/engines">المحركات</a>
+    <a href="/office">مكتب الوكالة</a>
+    <a href="/business/1/report">التقرير</a>
+    <a href="/">الموقع</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="engine-head">
+    <div>
+      <p class="eyebrow">محرك {{ '%02d' % engine.n }} من 12</p>
+      <h1>{{ engine.ar }}</h1>
+      <p class="en">{{ engine.en }}</p>
+      <p class="lead">{{ model.subtitle or engine.one }}</p>
+    </div>
+    <span class="chip {{ model.status_class }} big">{{ model.status_label }}</span>
+  </div>
+
+  {% if engine.status != 'live' %}
+  <section class="soon">
+    <h2>المحرك ده مش شغال لسه، وده اللي محتاجه بالظبط</h2>
+    <p class="need">{{ engine.needs }}</p>
+    <h3>اللي هيتفتح لما يتربط</h3>
+    <ul>
+      {% for u in engine.unlocks %}<li>{{ u }}</li>{% endfor %}
+    </ul>
+    <p class="note">مش هنعرض أرقام من المحرك ده قبل ما يشتغل. أي رقم هنا هيكون ملفق.</p>
+  </section>
+  {% endif %}
+
+  {% for b in model.blocks %}
+  <section class="block">
+    <div class="block-head">
+      <h2>{{ b.title }}</h2>
+      {% if b.hint %}<p>{{ b.hint }}</p>{% endif %}
+    </div>
+
+    {% if b.kind == 'kpis' %}
+    <div class="kpis">
+      {% for it in b['items'] %}
+      <div class="kpi">
+        <span>{{ it.label }}</span>
+        <b>{{ it.value }}</b>
+        {% if it.note %}<small>{{ it.note }}</small>{% endif %}
+        {% if it.estimate %}<em class="est">تقديري</em>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    {% elif b.kind == 'chips' %}
+    <div class="chips">
+      {% for it in b['items'] %}<span class="tag">{{ it }}</span>{% endfor %}
+    </div>
+    {% if b.source %}<p class="src">المصدر: <a href="{{ b.source }}" target="_blank" rel="noopener">{{ b.source }}</a></p>{% endif %}
+
+    {% elif b.kind == 'bars' %}
+    <div class="bars">
+      {% for it in b['items'] %}
+      <div class="bar">
+        <div class="bar-top"><span>{{ it.label }}</span><b>{{ it.text }}</b></div>
+        <div class="track"><i style="width:{{ it.value }}%"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% elif b.kind == 'table' %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>{% for h in b.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in b.rows %}
+          <tr>{% for c in row %}
+            <td>{% if c.link and c.t.startswith('http') %}<a href="{{ c.t }}" target="_blank" rel="noopener">المصدر</a>{% elif c.b %}<b>{{ c.t }}</b>{% else %}{{ c.t }}{% endif %}</td>
+          {% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="rows">
+      {% for it in b['items'] %}
+      <div class="row">
+        <div class="row-main">
+          <h4>{{ it.title }}{% if it.tag %} <span class="tag sm">{{ it.tag }}</span>{% endif %}</h4>
+          <p>{{ it.text }}</p>
+          {% if it['sub'] %}<ul class="mini">{% for m in it['sub'] %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        {% if it.source %}<div class="row-src">{% if it.source.startswith('http') %}<a href="{{ it.source }}" target="_blank" rel="noopener">المصدر</a>{% else %}<span>{{ it.source }}</span>{% endif %}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  {% if model.footnote %}<p class="foot">{{ model.footnote }}</p>{% endif %}
+</main>
+</body>
+</html>

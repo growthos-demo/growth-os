@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+requests
+beautifulsoup4
+reportlab
+arabic-reshaper
+python-bidi

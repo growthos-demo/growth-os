@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Growth OS{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap bar">
+    <a class="brand" href="/app"><span class="dot"></span> Growth OS</a>
+    <nav>
+      <a href="/app">الأنشطة</a>
+      <a href="/office">مكتب الوكالة</a>
+      <a href="/business/new">أضف نشاط</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap foot">
+  <span>Growth OS — نسخة تجريبية v1</span>
+  <span>كل رقم في التقرير جنبه مصدره. مفيش أرقام مخترعة.</span>
+</footer>
+</body>
+</html>

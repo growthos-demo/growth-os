@@ -1,0 +1,493 @@
+"""واجهة الويب: FastAPI + Jinja2، كل النصوص بالعربي."""
+from __future__ import annotations
+
+import os
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from .audit import engine
+from .audit.checks import AXES, AXIS_HINT
+from .audit.pdf import build_pdf
+from .db import connect, init_db, one, rows
+from . import content, office
+from . import engines as engines_mod
+from .seed import seed_demo
+
+BASE = Path(__file__).resolve().parent
+REPORTS = BASE.parent / "data" / "reports"
+
+app = FastAPI(title="Growth OS", docs_url=None, redoc_url=None)
+app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+templates = Jinja2Templates(directory=str(BASE / "templates"))
+templates.env.globals["AXES"] = AXES
+templates.env.globals["AXIS_HINT"] = AXIS_HINT
+
+
+@app.on_event("startup")
+def _startup():
+    init_db()
+    con = connect()
+    try:
+        seed_demo(con)
+    finally:
+        con.close()
+
+
+def _businesses_with_state():
+    con = connect()
+    try:
+        items = rows(con, "SELECT * FROM businesses ORDER BY id DESC")
+        for b in items:
+            last = engine.latest_audit(con, b["id"])
+            b["last_audit"] = last
+            b["task_done"], b["task_total"] = _task_counts(con, b["id"])
+        return items
+    finally:
+        con.close()
+
+
+def _task_counts(con, business_id):
+    r = one(con, "SELECT COUNT(*) AS total, SUM(done) AS done FROM tasks WHERE business_id = ?", (business_id,))
+    return (r["done"] or 0, r["total"] or 0) if r else (0, 0)
+
+
+@app.get("/")
+def landing(request: Request, lang: str = "ar"):
+    c = content.get(lang)
+    live = None
+    con = connect()
+    try:
+        b = one(con, "SELECT id FROM businesses ORDER BY id LIMIT 1")
+        last = engine.latest_audit(con, b["id"]) if b else None
+    finally:
+        con.close()
+    if last:
+        s = last.get("summary") or {}
+        ax = s.get("axes") or {}
+        base = last.get("baseline") or {}
+        labels = c["live"]["rows"]
+        lv = c["live"]
+        reviews, top = base.get("reviews"), base.get("top_competitor_reviews")
+
+        def pct(v):
+            return ("%s%%" % v) if v is not None else "—"
+
+        live = {
+            "tag": lv["tag"],
+            "date": (last.get("created_at") or "")[:10],
+            "score": s.get("overall"),
+            "rows": [
+                (labels[0][0], pct(ax.get("visibility"))),
+                (labels[1][0], pct(ax.get("trust"))),
+                (labels[2][0], pct(ax.get("conversion"))),
+            ],
+            "chips": [
+                ("%s / %s %s" % (reviews, top, lv["chip_reviews"])) if (reviews and top) else lv["chips"][0],
+                "%d %s" % (len(last.get("findings") or []), lv["chip_gaps"]),
+                "%d %s" % (len(last.get("plan") or []), lv["chip_tasks"]),
+            ],
+        }
+    return templates.TemplateResponse(
+        request=request, name="landing.html", context={"c": c, "live": live}
+    )
+
+
+@app.get("/app")
+def index(request: Request):
+    return templates.TemplateResponse(request=request, name="index.html", context={"businesses": _businesses_with_state()})
+
+
+@app.get("/office")
+def office_page(request: Request):
+    return templates.TemplateResponse(request=request, name="office.html", context={})
+
+
+@app.get("/api/office/state")
+def office_state(business_id: int | None = None):
+    return office.state(business_id)
+
+
+@app.post("/api/office/run")
+def office_run(business_id: int | None = None):
+    bid = business_id
+    if not bid:
+        con = connect()
+        try:
+            row = one(con, "SELECT id FROM businesses ORDER BY id LIMIT 1")
+        finally:
+            con.close()
+        bid = row["id"] if row else 0
+    return office.start_run(bid)
+
+
+@app.post("/api/office/task/{tid}/toggle")
+def office_toggle(tid: int):
+    con = connect()
+    try:
+        t = one(con, "SELECT business_id FROM tasks WHERE id = ?", (tid,))
+    finally:
+        con.close()
+    if not t:
+        return {"ok": False}
+    return office.toggle_task(tid, t["business_id"])
+
+
+@app.post("/api/office/approval/{aid}")
+def office_approval(aid: int, status: str = "approved"):
+    return office.set_approval(aid, status)
+
+
+@app.get("/business/new")
+def new_business(request: Request):
+    return templates.TemplateResponse(request=request, name="new.html", context={})
+
+
+@app.post("/business/new")
+def create_business(
+    request: Request,
+    name: str = Form(...),
+    sector: str = Form(""),
+    city: str = Form(""),
+    area: str = Form(""),
+    website: str = Form(""),
+    gmb_url: str = Form(""),
+    phone: str = Form(""),
+    whatsapp: str = Form(""),
+    address: str = Form(""),
+    notes: str = Form(""),
+):
+    con = connect()
+    try:
+        with con:
+            cur = con.execute(
+                "INSERT INTO businesses (name, sector, city, area, website, gmb_url, phone, whatsapp, address, notes, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    name.strip(),
+                    sector.strip(),
+                    city.strip(),
+                    area.strip(),
+                    website.strip(),
+                    gmb_url.strip(),
+                    phone.strip(),
+                    whatsapp.strip(),
+                    address.strip(),
+                    notes.strip(),
+                    datetime.now().isoformat(timespec="seconds"),
+                ),
+            )
+            bid = cur.lastrowid
+    finally:
+        con.close()
+    return RedirectResponse(url="/business/%d" % bid, status_code=303)
+
+
+@app.get("/business/{bid}")
+def business_page(request: Request, bid: int):
+    con = connect()
+    try:
+        b = one(con, "SELECT * FROM businesses WHERE id = ?", (bid,))
+        if not b:
+            return RedirectResponse("/", status_code=303)
+        last = engine.latest_audit(con, bid)
+        comps = engine.load_competitors(con, bid)
+        metrics = engine.load_metrics(con, bid)
+        audits = rows(con, "SELECT id, created_at FROM audits WHERE business_id = ? ORDER BY id DESC", (bid,))
+        done, total = _task_counts(con, bid)
+    finally:
+        con.close()
+    return templates.TemplateResponse(
+        request=request,
+        name="business.html",
+        context={
+            "b": b,
+            "last": last,
+            "competitors": comps,
+            "metrics": metrics,
+            "audits": audits,
+            "done": done,
+            "total": total,
+        },
+    )
+
+
+@app.post("/business/{bid}/audit")
+def run_audit(bid: int):
+    engine.run_audit(bid)
+    return RedirectResponse(url="/business/%d/report" % bid, status_code=303)
+
+
+@app.get("/business/{bid}/report")
+def report(request: Request, bid: int, audit_id: int | None = None):
+    con = connect()
+    try:
+        b = one(con, "SELECT * FROM businesses WHERE id = ?", (bid,))
+        if not b:
+            return RedirectResponse("/", status_code=303)
+        payload = engine.get_audit(con, audit_id) if audit_id else engine.latest_audit(con, bid)
+    finally:
+        con.close()
+    if not payload:
+        return RedirectResponse("/business/%d" % bid, status_code=303)
+    return templates.TemplateResponse(request=request, name="report.html", context={"b": b, "r": payload})
+
+
+@app.get("/business/{bid}/report.pdf")
+def report_pdf(bid: int):
+    con = connect()
+    try:
+        b = one(con, "SELECT * FROM businesses WHERE id = ?", (bid,))
+        payload = engine.latest_audit(con, bid)
+    finally:
+        con.close()
+    if not b or not payload:
+        return RedirectResponse("/business/%d" % bid, status_code=303)
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    path = REPORTS / ("growth-report-%d-%d.pdf" % (bid, payload["audit_id"]))
+    build_pdf(str(path), b, payload)
+    return FileResponse(str(path), media_type="application/pdf", filename=path.name)
+
+
+@app.get("/business/{bid}/plan")
+def plan_page(request: Request, bid: int):
+    con = connect()
+    try:
+        b = one(con, "SELECT * FROM businesses WHERE id = ?", (bid,))
+        if not b:
+            return RedirectResponse("/", status_code=303)
+        tasks = engine.plan_tasks(con, bid)
+        last = engine.latest_audit(con, bid)
+    finally:
+        con.close()
+    weeks = {}
+    for t in tasks:
+        weeks.setdefault(t["week"], []).append(t)
+    done = sum(1 for t in tasks if t["done"])
+    return templates.TemplateResponse(request=request, name="plan.html", context={"b": b, "weeks": weeks, "last": last, "done": done, "total": len(tasks)},
+    )
+
+
+@app.post("/business/{bid}/plan/toggle/{tid}")
+def toggle_task(bid: int, tid: int):
+    con = connect()
+    try:
+        with con:
+            con.execute("UPDATE tasks SET done = 1 - done WHERE id = ? AND business_id = ?", (tid, bid))
+    finally:
+        con.close()
+    return RedirectResponse("/business/%d/plan" % bid, status_code=303)
+
+
+@app.post("/business/{bid}/plan/add")
+def add_task(bid: int, title: str = Form(...), week: int = Form(1), detail: str = Form(""), minutes: int = Form(30)):
+    con = connect()
+    try:
+        last = engine.latest_audit(con, bid)
+        with con:
+            con.execute(
+                "INSERT INTO tasks (business_id, audit_id, week, position, title, detail, minutes, finding_key, done) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                (bid, last["audit_id"] if last else 0, week, 99, title.strip(), detail.strip(), minutes, "manual"),
+            )
+    finally:
+        con.close()
+    return RedirectResponse("/business/%d/plan" % bid, status_code=303)
+
+
+@app.post("/business/{bid}/plan/{tid}/delete")
+def delete_task(bid: int, tid: int):
+    con = connect()
+    try:
+        with con:
+            con.execute("DELETE FROM tasks WHERE id = ? AND business_id = ?", (tid, bid))
+    finally:
+        con.close()
+    return RedirectResponse("/business/%d/plan" % bid, status_code=303)
+
+
+@app.get("/business/{bid}/competitors")
+def competitors_page(request: Request, bid: int):
+    con = connect()
+    try:
+        b = one(con, "SELECT * FROM businesses WHERE id = ?", (bid,))
+        if not b:
+            return RedirectResponse("/", status_code=303)
+        comps = engine.load_competitors(con, bid)
+        metrics = engine.load_metrics(con, bid)
+    finally:
+        con.close()
+    return templates.TemplateResponse(request=request, name="competitors.html", context={"b": b, "competitors": comps, "metrics": metrics}
+    )
+
+
+@app.post("/business/{bid}/competitors/add")
+def add_competitor(
+    bid: int,
+    name: str = Form(...),
+    website: str = Form(""),
+    gmb_url: str = Form(""),
+    rating: str = Form(""),
+    review_count: str = Form(""),
+    source: str = Form(""),
+    note: str = Form(""),
+):
+    con = connect()
+    try:
+        with con:
+            con.execute(
+                "INSERT INTO competitors (business_id, name, website, gmb_url, rating, review_count, source, note) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    bid,
+                    name.strip(),
+                    website.strip(),
+                    gmb_url.strip(),
+                    float(rating) if rating.strip() else None,
+                    int(review_count) if review_count.strip() else None,
+                    source.strip(),
+                    note.strip(),
+                ),
+            )
+    finally:
+        con.close()
+    return RedirectResponse("/business/%d/competitors" % bid, status_code=303)
+
+
+@app.post("/business/{bid}/competitors/{cid}/delete")
+def delete_competitor(bid: int, cid: int):
+    con = connect()
+    try:
+        with con:
+            con.execute("DELETE FROM competitors WHERE id = ? AND business_id = ?", (cid, bid))
+    finally:
+        con.close()
+    return RedirectResponse("/business/%d/competitors" % bid, status_code=303)
+
+
+@app.post("/business/{bid}/metrics")
+def save_metric(
+    bid: int,
+    key: str = Form(...),
+    value: str = Form(""),
+    source: str = Form(""),
+    note: str = Form(""),
+):
+    con = connect()
+    try:
+        with con:
+            con.execute("DELETE FROM metrics WHERE business_id = ? AND key = ?", (bid, key))
+            if value.strip():
+                con.execute(
+                    "INSERT INTO metrics (business_id, key, value, source, captured_at, note) VALUES (?, ?, ?, ?, ?, ?)",
+                    (bid, key, value.strip(), source.strip(), datetime.now().date().isoformat(), note.strip()),
+                )
+    finally:
+        con.close()
+    return RedirectResponse("/business/%d/competitors" % bid, status_code=303)
+
+
+@app.get("/engines")
+def engines_page(request: Request):
+    con = connect()
+    try:
+        b = one(con, "SELECT * FROM businesses ORDER BY id LIMIT 1")
+        payload = engine.latest_audit(con, b["id"]) if b else None
+    finally:
+        con.close()
+    status_label = engines_mod.STATUS_LABEL
+    status_class = engines_mod.STATUS_CLASS
+    return templates.TemplateResponse(
+        request=request,
+        name="engines.html",
+        context={
+            "engines": engines_mod.ENGINES,
+            "status_label": status_label,
+            "status_class": status_class,
+            "biz": b or {},
+            "audit_date": ((payload or {}).get("created_at") or "")[:10],
+        },
+    )
+
+
+@app.get("/engine/{key}")
+def engine_page(request: Request, key: str):
+    con = connect()
+    try:
+        b = one(con, "SELECT * FROM businesses ORDER BY id LIMIT 1")
+        payload = engine.latest_audit(con, b["id"]) if b else None
+        tasks = engine.plan_tasks(con, b["id"]) if b else []
+    finally:
+        con.close()
+    if not payload:
+        return RedirectResponse("/engines", status_code=303)
+    model = engines_mod.build(key, payload, b, tasks)
+    if not model:
+        return RedirectResponse("/engines", status_code=303)
+    return templates.TemplateResponse(
+        request=request, name="engine.html", context={"model": model, "engine": model["engine"]}
+    )
+
+
+@app.post("/api/audit")
+def api_audit(payload: dict):
+    """Run a real audit for any website and return the result as JSON."""
+    from urllib.parse import urlparse
+
+    raw = (payload or {}).get("url", "")
+    url = (raw or "").strip()
+    if url and not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    host = urlparse(url).netloc.replace("www.", "") if url else ""
+    if not host:
+        return {"ok": False, "error": "محتاج لينك موقع صحيح"}
+
+    name = (payload or {}).get("name") or host
+    con = connect()
+    try:
+        with con:
+            cur = con.execute(
+                "INSERT INTO businesses (name, sector, city, area, website, gmb_url, phone, whatsapp, address, notes, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (name, "", "", "", url, "", "", "", "", "فحص مباشر من لينك", datetime.now().isoformat(timespec="seconds")),
+            )
+            bid = cur.lastrowid
+    finally:
+        con.close()
+
+    try:
+        result = engine.run_audit(bid)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": str(exc), "business_id": bid}
+
+    site = result.get("site") or {}
+    summary = result.get("summary") or {}
+    findings = result.get("findings") or []
+    return {
+        "ok": True,
+        "business_id": bid,
+        "url": url,
+        "report_url": "/business/%d/report" % bid,
+        "pdf_url": "/business/%d/report.pdf" % bid,
+        "fetched": site.get("fetch"),
+        "title": (site.get("signals") or {}).get("title"),
+        "summary": summary,
+        "findings": [
+            {"label": f.get("label"), "severity": f.get("severity"), "evidence": f.get("evidence"), "source": f.get("source")}
+            for f in findings[:8]
+        ],
+        "counts": {
+            "findings": len(findings),
+            "strengths": len(result.get("strengths") or []),
+            "tasks": len(result.get("plan") or []),
+        },
+    }
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
