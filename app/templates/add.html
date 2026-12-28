@@ -86,7 +86,7 @@ document.getElementById('f').addEventListener('submit', async (e) => {
     if (!d.ok) { hint.innerHTML = '<span class="err">' + (d.error || 'مش قادرين نجمع البيانات') + '</span>'; return; }
     LOOKUP = d;
     render(d);
-    hint.textContent = d.method === 'browser' ? 'قراءة كاملة بمتصفح ✓' : 'قراءة محدودة: التقييم والمراجعات محتاجين متصفح';
+    hint.textContent = (d.method === 'browser' || d.method === 'reader') ? 'قراءة كاملة ✓ — ' + (d.note || '') : 'قراءة محدودة: ' + (d.note || '');
   } catch (err) {
     hint.innerHTML = '<span class="err">خطأ: ' + err.message + '</span>';
   } finally { go.disabled = false; go.textContent = 'اجمع البيانات'; }
