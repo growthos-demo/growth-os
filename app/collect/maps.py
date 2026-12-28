@@ -115,6 +115,69 @@ def _parse_rendered(data: dict) -> dict:
     return out
 
 
+JINA = "https://r.jina.ai/"
+
+
+def _from_rendered_text(text: str) -> dict:
+    """Parse the rendered text a reader service returns for a Maps place page."""
+    out = {}
+    lines = [l.rstrip() for l in text.split("\n")]
+
+    for line in lines:
+        if line.startswith("# "):
+            out["name"] = line[2:].strip()
+            break
+
+    m = re.search(r"(\d\.\d)\s*\(([\d,]+)\)", text)
+    if m:
+        out["rating"] = float(m.group(1))
+        out["reviews"] = int(m.group(2).replace(",", ""))
+        idx = next((i for i, l in enumerate(lines) if m.group(0).replace(" ", "") in l.replace(" ", "")), None)
+        if idx is not None:
+            for nxt in lines[idx + 1: idx + 4]:
+                t = nxt.strip().lstrip("\u200e\u200f*").strip()
+                if t and len(t) < 40 and not t.startswith(("http", "!", "[")) and "(" not in t:
+                    out["category"] = t
+                    break
+
+    for line in lines:
+        t = line.strip()
+        if t.count(",") >= 2 and len(t) > 25 and not t.startswith(("http", "!", "*", "[")) and "@" not in t:
+            out["address"] = t
+            break
+
+    pm = re.search(r"\+\d[\d\s\-]{8,}", text)
+    if pm:
+        out["phone"] = pm.group(0).strip()
+
+    for label, href in re.findall(r"\[([^\]]+)\]\((https?://[^)]+)\)", text):
+        if "google." in href or "gstatic" in href or "ggpht" in href:
+            continue
+        if "." in label or "clinic." in href:
+            out["website"] = href
+            break
+
+    hours = []
+    for line in lines:
+        hm = re.match(r"^\s*(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\*?\s+(.+)$", line.strip())
+        if hm:
+            hours.append("%s: %s" % (hm.group(1), hm.group(2).strip()))
+    if hours:
+        out["hours"] = " · ".join(hours)
+    return out
+
+
+def _render_text(url: str, timeout: int = 60):
+    """Read a page through a rendering reader service, so no local browser is needed."""
+    try:
+        r = requests.get(JINA + url, timeout=timeout, headers={"Accept": "text/plain"})
+        if r.status_code == 200 and len(r.text) > 500:
+            return r.text
+    except Exception:
+        return None
+    return None
+
+
 def collect(maps_url=None, name: str = "", area: str = "") -> dict:
     """Return the place fields we could verify, each with the source that proved it."""
     url = maps_url or search_url(name, area)
@@ -129,6 +192,14 @@ def collect(maps_url=None, name: str = "", area: str = "") -> dict:
         method = "http"
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc), "source": url, "fields": {}, "verified": {}, "method": "none"}
+
+    rendered_text = _render_text(source_url)
+    if rendered_text:
+        for k, v in _from_rendered_text(rendered_text).items():
+            if v:
+                fields[k] = v
+        if fields.get("rating"):
+            method = "reader"
 
     rendered = _render(source_url)
     if rendered:
@@ -146,6 +217,7 @@ def collect(maps_url=None, name: str = "", area: str = "") -> dict:
         "phone": bool(fields.get("phone")),
         "website": bool(fields.get("website")),
         "coordinates": bool(fields.get("lat")),
+        "hours": bool(fields.get("hours")),
     }
 
     return {
@@ -154,8 +226,9 @@ def collect(maps_url=None, name: str = "", area: str = "") -> dict:
         "source": source_url,
         "fields": fields,
         "verified": verified,
-        "note": (
-            "قراءة كاملة بمتصفح" if method == "browser"
-            else "قراءة HTTP بس: الاسم والإحداثيات متأكدين، والتقييم والمراجعات محتاجين قراءة بمتصفح"
-        ),
+        "note": {
+            "browser": "قراءة كاملة بمتصفح",
+            "reader": "قراءة كاملة من خدمة تصيير (من غير متصفح على السيرفر)",
+            "http": "قراءة HTTP بس: الاسم والإحداثيات متأكدين، والتقييم والمراجعات محتاجين تصيير",
+        }.get(method, "مفيش قراءة"),
     }
