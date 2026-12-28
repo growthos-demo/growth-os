@@ -391,6 +391,11 @@ def save_metric(
     return RedirectResponse("/business/%d/competitors" % bid, status_code=303)
 
 
+@app.get("/try")
+def try_page(request: Request):
+    return templates.TemplateResponse(request=request, name="try.html", context={})
+
+
 @app.get("/engines")
 def engines_page(request: Request):
     con = connect()

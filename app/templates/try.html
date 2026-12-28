@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدخل أي نشاط — Growth OS</title>
+<link rel="stylesheet" href="/static/engines.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark"></span> Growth OS</a>
+  <nav>
+    <a href="/try" class="on">أدخل أي نشاط</a>
+    <a href="/engines">المحركات</a>
+    <a href="/office">مكتب الوكالة</a>
+    <a href="/">الموقع</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <p class="eyebrow">فحص حقيقي · مش عرض</p>
+    <h1>ادخل لينك أي موقع، واخد فحص كامل</h1>
+    <p class="lead">بنسحب الصفحة فعليًا، بنشغّل 23 فحص، وبنرجّع الدرجة والفجوات بالأدلة والمصادر. الرقم اللي مش مقاس بيطلع «غير متحقق»، مش صفر ومش تخمين.</p>
+  </div>
+
+  <form id="f" class="trybox">
+    <input id="url" type="text" placeholder="example.com أو https://example.com" autocomplete="off" required>
+    <button id="go" class="btn primary" type="submit">افحص الموقع</button>
+  </form>
+  <p class="hint" id="hint">الفحص بياخد من 3 لـ15 ثانية حسب سرعة الموقع.</p>
+
+  <section id="out" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="block" id="axesBlock">
+      <div class="block-head"><h2>المحاور الأربعة</h2></div>
+      <div class="bars" id="axes"></div>
+    </div>
+    <div class="block">
+      <div class="block-head"><h2>أهم الفجوات</h2><p>كل فجوة معاها دليلها ومصدرها.</p></div>
+      <div class="rows" id="findings"></div>
+    </div>
+    <p class="src" id="links"></p>
+  </section>
+</main>
+
+<style>
+.trybox{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.trybox input{flex:1;min-width:260px;background:#0b1216;border:1px solid var(--line);border-radius:12px;padding:13px 15px;color:var(--ink);font-family:inherit;font-size:14px;direction:ltr}
+.trybox input:focus{outline:none;border-color:rgba(45,212,191,.55)}
+.hint{color:var(--muted);font-size:12px;margin:10px 0 0}
+#out{margin-top:26px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#2dd4bf;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{color:#f87171;font-size:13px;margin-top:10px}
+</style>
+
+<script>
+const f = document.getElementById('f');
+const go = document.getElementById('go');
+const hint = document.getElementById('hint');
+const out = document.getElementById('out');
+const AX = { visibility: 'الظهور', trust: 'الثقة', conversion: 'التحويل', content: 'المحتوى' };
+
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = document.getElementById('url').value.trim();
+  if (!url) return;
+  go.disabled = true;
+  go.innerHTML = '<span class="spin"></span> بيفحص…';
+  hint.textContent = 'بنسحب الصفحة وبنشغّل الفحوصات…';
+  out.hidden = true;
+  try {
+    const res = await fetch('/api/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const d = await res.json();
+    if (!d.ok) {
+      hint.innerHTML = '<span class="err">مش قادرين نفحص الموقع ده: ' + (d.error || 'خطأ') + '</span>';
+      return;
+    }
+    render(d);
+    hint.textContent = 'الفحص خلص في ' + new Date().toLocaleTimeString('ar-EG');
+  } catch (err) {
+    hint.innerHTML = '<span class="err">حصل خطأ في الاتصال: ' + err.message + '</span>';
+  } finally {
+    go.disabled = false;
+    go.textContent = 'افحص الموقع';
+  }
+});
+
+function render(d) {
+  const s = d.summary || {};
+  const ax = s.axes || {};
+  document.getElementById('kpis').innerHTML = [
+    ['الدرجة الكلية', (s.overall != null ? s.overall + '%' : '—'), '23 فحص مقاس'],
+    ['الفجوات', (d.counts && d.counts.findings) || 0, 'من الفحص'],
+    ['المهام', (d.counts && d.counts.tasks) || 0, 'خطة 30 يوم'],
+    ['حالة السحب', (d.fetched && d.fetched.status) || '—', ((d.fetched && d.fetched.bytes) || 0) + ' بايت'],
+  ].map(([l, v, n]) => '<div class="kpi"><span>' + l + '</span><b>' + v + '</b><small>' + n + '</small></div>').join('');
+
+  document.getElementById('axes').innerHTML = Object.entries(AX).map(([k, label]) => {
+    const v = ax[k];
+    return '<div class="bar"><div class="bar-top"><span>' + label + '</span><b>' + (v != null ? v + '%' : '—') + '</b></div>' +
+      '<div class="track"><i style="width:' + (v || 0) + '%"></i></div></div>';
+  }).join('');
+
+  document.getElementById('findings').innerHTML = (d.findings || []).map(f =>
+    '<div class="row"><div class="row-main"><h4>' + f.label + (f.severity ? ' <span class="tag sm">' + f.severity + '</span>' : '') + '</h4><p>' + (f.evidence || '') + '</p></div>' +
+    (f.source ? '<div class="row-src">' + (String(f.source).startsWith('http') ? '<a href="' + f.source + '" target="_blank" rel="noopener">المصدر</a>' : f.source) + '</div>' : '') +
+    '</div>').join('') || '<div class="row"><div class="row-main"><p>مفيش فجوات مسجلة.</p></div></div>';
+
+  document.getElementById('links').innerHTML = '<a href="' + d.report_url + '" target="_blank">التقرير الكامل</a> · <a href="' + d.pdf_url + '" target="_blank">تحميل PDF</a>';
+  out.hidden = false;
+}
+</script>
+</body>
+</html>
