@@ -1,0 +1,72 @@
+{% extends "medintel/base.html" %}
+{% block title %}{{ c.name }} — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <p class="muted" style="margin:0 0 4px;font-size:12px"><a href="/medintel/discover">Discover</a> / {{ c.sector }}</p>
+    <h1>{{ c.name }}</h1>
+    <p>{{ c.sector }} · {{ c.location }}{% if c.status=='نموذج' %} · <span class="tag warn">نموذج</span>{% endif %}</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div style="text-align:center">
+      <div style="font-size:30px;font-weight:800;letter-spacing:-.03em">{{ c.score }}</div>
+      <span class="pill {{ c.tier }}">{{ c.tier_label }}</span>
+    </div>
+    <a class="btn teal" href="/medintel/soon?page=crm">أضف للـPipeline</a>
+  </div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <div class="card-head"><h2>ليه الشركة خدت الدرجة دي</h2><span>الأوزان معلنة</span></div>
+    <div class="card-body breakdown">
+      {% for b in c.breakdown %}
+      <div class="row">
+        <div class="lbl">{{ b.label }}<small>وزن {{ b.weight }}</small></div>
+        <div class="track"><i style="width:{{ (b.points / b.weight * 100)|round(0) }}%"></i></div>
+        <div class="pts">{{ b.points }} / {{ b.weight }}</div>
+      </div>
+      {% endfor %}
+      <p class="muted" style="margin:12px 0 0;font-size:11.5px">الدرجة الكلية {{ c.score }} من ١٠٠. الدرجة تقيس الأدلة المنشورة على المصدر، مش حجم الشركة الحقيقي.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>ذكاء تجاري</h2><span>كل حقل بحالته</span></div>
+    <div class="card-body">
+      <table>
+        <tbody>
+          <tr><td>عدد الفروع / المواقع</td><td class="right"><b>{{ c.branches if c.branches is not none else '—' }}</b> <span class="tag {{ 'ok' if c.statuses.branches=='متحقق' else 'warn' }}">{{ c.statuses.branches }}</span></td></tr>
+          <tr><td>المحافظة / المدينة</td><td class="right">{{ c.location }} <span class="tag {{ 'ok' if c.location and c.location!='غير محدد' else 'warn' }}">{{ 'متحقق' if c.location and c.location!='غير محدد' else 'غير متحقق' }}</span></td></tr>
+          <tr><td>العنوان</td><td class="right">{{ c.address or '—' }} <span class="tag {{ 'ok' if c.address else 'warn' }}">{{ c.statuses.address }}</span></td></tr>
+          <tr><td>التليفون</td><td class="right">{{ c.phone or '—' }} <span class="tag {{ 'ok' if c.phone else 'warn' }}">{{ c.statuses.phone }}</span></td></tr>
+          <tr><td>الإيميل</td><td class="right">{{ c.email or '—' }} <span class="tag {{ 'ok' if c.email else 'warn' }}">{{ c.statuses.email }}</span></td></tr>
+          <tr><td>الموقع</td><td class="right">{% if c.website %}<a href="{{ c.website }}" target="_blank" rel="noopener" style="color:#315CF5">{{ c.website }}</a>{% else %}—{% endif %}</td></tr>
+          <tr><td>المصدر</td><td class="right">{% if c.source %}<a href="{{ c.source }}" target="_blank" rel="noopener" style="color:#315CF5">صفحة الشركة</a>{% else %}<span class="muted">بيانات نموذجية</span>{% endif %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid two" style="margin-top:14px">
+  <div class="card">
+    <div class="card-head"><h2>ذكاء تسويقي</h2><span>تقديري</span></div>
+    <div class="card-body">
+      <p style="margin:0 0 10px;font-size:12.5px;line-height:1.9"><b>المحفظة:</b> {{ c.portfolio_note or 'مش معلنة على المصدر' }}</p>
+      <p style="margin:0;font-size:12.5px;line-height:1.9"><b>الحضور الرقمي:</b> {{ c.digital_note or 'مش معلن على المصدر' }}</p>
+      <p class="muted" style="margin:10px 0 0;font-size:11.5px">القراءتين دول وصف لما هو منشور، والاستنتاج التسويقي منهم تقديري.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>إشارات نمو</h2><span>من المصدر</span></div>
+    <div class="card-body">
+      <div class="signal"><span class="when">الفروع</span><span>{{ c.branches if c.branches is not none else 'غير متحقق' }} فرع/موقع منشور رسميًا.</span></div>
+      <div class="signal"><span class="when">المحفظة</span><span>{{ c.portfolio_note or 'مفيش فئات معلنة على المصدر.' }}</span></div>
+      <div class="signal"><span class="when">رقمي</span><span>{{ c.digital_note or 'مفيش قنوات رقمية معلنة.' }}</span></div>
+      <p class="muted" style="margin:10px 0 0;font-size:11.5px">مفيش إشارات توسع مؤكدة (افتتاحات/تمويل) في البيانات المتاحة — ومكتوب كده بدل ما نخترع.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

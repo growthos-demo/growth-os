@@ -17,6 +17,7 @@ from .db import connect, init_db, one, rows
 from . import content, office
 from . import engines as engines_mod
 from .collect import maps as maps_collect
+from . import medintel
 from .seed import seed_demo
 
 BASE = Path(__file__).resolve().parent
@@ -575,6 +576,83 @@ def api_audit(payload: dict):
             "tasks": len(result.get("plan") or []),
         },
     }
+
+
+# ---------------------------------------------------------------- MEDINTEL
+
+MEDINTEL_PAGES = {
+    "directory": ("Medical Directory", "دليل طبي منظم بالمحافظة والتخصص، مربوط بمصادر منشورة."),
+    "map": ("Smart Map", "خريطة تفاعلية بتجميع (clustering) وتقسيم شاشة مع القايمة وكارت معاينة."),
+    "leads": ("High-Value Leads", "قوايم العملاء الأعلى قيمة مع سبب اختيار كل شركة."),
+    "decision": ("Decision Makers", "صناع القرار في كل شركة — كل اسم بحالته ومصدره، واللي مش منشور بيتوسم غير متحقق."),
+    "signals": ("Growth Signals", "إشارات توسع وتوظيف وفروع جديدة، من مصادر منشورة."),
+    "ads": ("Advertising Intelligence", "رصد الإعلانات المنشورة للشركات والمنافسين."),
+    "lists": ("Lead Lists", "حفظ القوايم وتصديرها."),
+    "crm": ("CRM & Pipeline", "Pipeline بمراحل من New لـWon."),
+    "analytics": ("Analytics", "أداء القوايم والتحويل."),
+    "sources": ("Data Sources", "حالة كل مصدر، آخر تحديث، ومستوى الثقة."),
+    "settings": ("Settings", "إعدادات الحساب والفريق."),
+}
+
+
+@app.get("/medintel")
+def medintel_overview(request: Request):
+    items = medintel.all_companies()
+    stats = medintel.stats()
+    sectors = medintel.by_sector()
+    govs = medintel.by_governorate()
+    maxs = max([x["count"] for x in sectors] or [1])
+
+    real = [c for c in items if c["status"] == "قايمة"]
+    top_branch = max(real, key=lambda c: c["branches"] or 0) if real else None
+    no_contact = [c for c in real if not c["phone"] and not c["email"]]
+    signals = []
+    if items:
+        lead = items[0]
+        signals.append({"when": "أعلى درجة", "text": "%s بدرجة %s (%s)" % (lead["name"], lead["score"], lead["tier_label"])})
+    if top_branch:
+        signals.append({"when": "أكبر شبكة", "text": "%s بـ%s فرع/موقع منشور" % (top_branch["name"], top_branch["branches"])})
+    signals.append({"when": "تغطية", "text": "%d شركة من القايمة من غير تليفون أو إيميل منشور (غير متحقق)" % len(no_contact)})
+    signals.append({"when": "القطاعات", "text": "%d قطاع مسجل، أعلاها %s" % (len(sectors), sectors[0]["sector"] if sectors else "—")})
+    signals.append({"when": "المحافظات", "text": "%d محافظة فيها شركات مسجلة" % len(govs)})
+
+    return templates.TemplateResponse(
+        request=request,
+        name="medintel/overview.html",
+        context={"page": "overview", "s": stats, "top": items[:8], "sectors": sectors,
+                 "maxs": maxs, "govs": govs, "signals": signals, "q": ""},
+    )
+
+
+@app.get("/medintel/discover")
+def medintel_discover(request: Request, q: str = "", sector: str = "", gov: str = "", tier: str = "",
+                      has_site: str = "", has_contact: str = ""):
+    rows = medintel.filter_companies(sector=sector, gov=gov, tier=tier, q=q, has_site=has_site, has_contact=has_contact)
+    return templates.TemplateResponse(
+        request=request,
+        name="medintel/discover.html",
+        context={"page": "discover", "rows": rows, "total": len(medintel.all_companies()), "q": q,
+                 "f": {"q": q, "sector": sector, "gov": gov, "tier": tier, "has_site": has_site, "has_contact": has_contact},
+                 "sector_list": medintel.sectors(), "gov_list": medintel.governorates()},
+    )
+
+
+@app.get("/medintel/company/{cid}")
+def medintel_company(request: Request, cid: int):
+    c = medintel.get_company(cid)
+    if not c:
+        return RedirectResponse("/medintel/discover", status_code=303)
+    return templates.TemplateResponse(
+        request=request, name="medintel/company.html", context={"page": "discover", "c": c, "q": ""}
+    )
+
+
+@app.get("/medintel/soon")
+def medintel_soon(request: Request, page: str = "directory"):
+    title, what = MEDINTEL_PAGES.get(page, ("MEDINTEL", "شاشة غير معروفة."))
+    return templates.TemplateResponse(
+        request=request, name="medintel/soon.html", context={"page": page, "title": title, "what": what, "q": ""}
+    )
 
 
 @app.get("/health")

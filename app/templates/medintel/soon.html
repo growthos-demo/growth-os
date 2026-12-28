@@ -1,0 +1,16 @@
+{% extends "medintel/base.html" %}
+{% block title %}{{ title }} — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>{{ title }}</h1>
+    <p>الشاشة دي في المرحلة الجاية.</p>
+  </div>
+</div>
+<div class="card">
+  <div class="card-body">
+    <p style="margin:0 0 10px;font-size:13px;line-height:1.9">{{ what }}</p>
+    <p class="muted" style="margin:0;font-size:12px">مش هنعرض أرقام أو رسوم من الشاشة دي قبل ما تكون متصلة بمصدر حقيقي. الأرقام اللي في المنصة دلوقتي كلها من قايمة الشركات الرسمية.</p>
+  </div>
+</div>
+{% endblock %}

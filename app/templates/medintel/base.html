@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}MEDINTEL{% endblock %}</title>
+<link rel="stylesheet" href="/static/medintel.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">M</div>
+      <div><b>MEDINTEL</b><span>Medical B2B Intelligence</span></div>
+    </div>
+    <div class="nav-group">الاستكشاف</div>
+    <a href="/medintel" class="{{ 'on' if page=='overview' }}"><span class="dot"></span>Overview</a>
+    <a href="/medintel/discover" class="{{ 'on' if page=='discover' }}"><span class="dot"></span>Discover Companies</a>
+    <a href="/medintel/soon?page=directory"><span class="dot"></span>Medical Directory</a>
+    <a href="/medintel/soon?page=map"><span class="dot"></span>Smart Map</a>
+    <a href="/medintel/soon?page=leads"><span class="dot"></span>High-Value Leads</a>
+    <div class="nav-group">الذكاء</div>
+    <a href="/medintel/soon?page=decision"><span class="dot"></span>Decision Makers</a>
+    <a href="/medintel/soon?page=signals"><span class="dot"></span>Growth Signals</a>
+    <a href="/medintel/soon?page=ads"><span class="dot"></span>Advertising Intelligence</a>
+    <div class="nav-group">التشغيل</div>
+    <a href="/medintel/soon?page=lists"><span class="dot"></span>Lead Lists</a>
+    <a href="/medintel/soon?page=crm"><span class="dot"></span>CRM &amp; Pipeline</a>
+    <a href="/medintel/soon?page=analytics"><span class="dot"></span>Analytics</a>
+    <a href="/medintel/soon?page=sources"><span class="dot"></span>Data Sources</a>
+    <a href="/medintel/soon?page=settings"><span class="dot"></span>Settings</a>
+    <div class="foot">بيانات الشركات من القايمة الرسمية · كل رقم بمصدره<br>MEDINTEL</div>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <form class="search" action="/medintel/discover" method="get">
+        <span class="muted">⌕</span>
+        <input name="q" placeholder="ابحث باسم شركة، قطاع، أو مدينة…" value="{{ q or '' }}">
+      </form>
+      <span class="chip solid">مصر</span>
+      <span class="chip">إشعارات · ٣</span>
+      <div class="avatar">M</div>
+    </div>
+    <div class="wrap">{% block body %}{% endblock %}</div>
+  </div>
+</div>
+</body>
+</html>

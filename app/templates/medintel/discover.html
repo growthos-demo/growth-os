@@ -1,0 +1,77 @@
+{% extends "medintel/base.html" %}
+{% block title %}Discover Companies — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Discover Companies</h1>
+    <p>{{ rows|length }} شركة مطابقة من {{ total }} · مرتّبة بدرجة الجدوى</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a class="btn" href="/medintel/discover">إلغاء الفلاتر</a>
+    <a class="btn teal" href="/medintel/soon?page=lists">احفظ كقايمة</a>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/medintel/discover">
+  <input name="q" placeholder="ابحث بالاسم أو المدينة" value="{{ f.q }}">
+  <select name="sector">
+    <option value="">كل القطاعات</option>
+    {% for sct in sector_list %}<option value="{{ sct }}" {{ 'selected' if f.sector==sct }}>{{ sct }}</option>{% endfor %}
+  </select>
+  <select name="gov">
+    <option value="">كل المحافظات</option>
+    {% for g in gov_list %}<option value="{{ g }}" {{ 'selected' if f.gov==g }}>{{ g }}</option>{% endfor %}
+  </select>
+  <select name="tier">
+    <option value="">كل التصنيفات</option>
+    <option value="Priority" {{ 'selected' if f.tier=='Priority' }}>أولوية</option>
+    <option value="High" {{ 'selected' if f.tier=='High' }}>عالية</option>
+    <option value="Medium" {{ 'selected' if f.tier=='Medium' }}>متوسطة</option>
+    <option value="Low" {{ 'selected' if f.tier=='Low' }}>منخفضة</option>
+  </select>
+  <select name="has_site">
+    <option value="">موقع: الكل</option>
+    <option value="1" {{ 'selected' if f.has_site=='1' }}>عنده موقع</option>
+  </select>
+  <select name="has_contact">
+    <option value="">تواصل: الكل</option>
+    <option value="1" {{ 'selected' if f.has_contact=='1' }}>تواصل منشور</option>
+  </select>
+  <button class="btn primary" type="submit">طبّق</button>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>#</th><th>الشركة</th><th>النشاط</th><th>المحافظة / المدينة</th><th>الفروع</th><th>الموقع</th><th>الدرجة</th><th>التصنيف</th><th>التواصل</th></tr>
+    </thead>
+    <tbody>
+    {% for c in rows %}
+      <tr>
+        <td class="muted">{{ loop.index }}</td>
+        <td class="name-cell">
+          <a href="/medintel/company/{{ c.id }}"><b>{{ c.name }}</b></a>
+          <small>{{ 'قايمة رسمية' if c.status=='قايمة' else 'نموذج' }}</small>
+        </td>
+        <td>{{ c.sector }}</td>
+        <td>{{ c.location }}</td>
+        <td>{{ c.branches if c.branches is not none else '—' }}</td>
+        <td>{% if c.website %}<a href="{{ c.website }}" target="_blank" rel="noopener" style="color:#315CF5">الموقع</a>{% else %}<span class="muted">غير متحقق</span>{% endif %}</td>
+        <td><span class="score">{{ c.score }}</span></td>
+        <td><span class="pill {{ c.tier }}">{{ c.tier_label }}</span></td>
+        <td>
+          {% if c.phone %}<span class="tag ok">تليفون</span>{% endif %}
+          {% if c.email %}<span class="tag ok">إيميل</span>{% endif %}
+          {% if not c.phone and not c.email %}<span class="tag warn">غير متحقق</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    {% if not rows %}
+      <tr><td colspan="9" class="muted" style="padding:22px">مفيش نتايج مطابقة للفلاتر دي.</td></tr>
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<p class="muted" style="margin-top:12px;font-size:11.5px">الدرجة من ١٠٠: حجم الشركة ٣٠ · عدد المواقع ٢٥ · اتساع المحفظة ٢٠ · الحضور الرقمي ١٥ · اكتمال التواصل ١٠. الدرجة تقيس الأدلة المنشورة، مش حجم الشركة الحقيقي.</p>
+{% endblock %}

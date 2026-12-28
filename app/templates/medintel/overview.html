@@ -1,0 +1,78 @@
+{% extends "medintel/base.html" %}
+{% block title %}Overview — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p>السوق الطبي المصري: {{ s.total }} شركة مسجلة، منها {{ s.real }} من القايمة الرسمية و{{ s.sample }} سجل نموذجي.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a class="btn" href="/medintel/discover">استكشف الشركات</a>
+    <a class="btn primary" href="/medintel/discover?tier=Priority">أعلى الفرص</a>
+  </div>
+</div>
+
+<div class="notice">كل الأرقام هنا من القايمة الرسمية ({{ s.real }} شركة) بمصادرها. السجلات النموذجية مكتوب عليها «نموذج». أي خانة فاضية في القايمة معناها «غير متحقق»، مش صفر.</div>
+
+<div class="kpis">
+  <div class="kpi"><span>شركات في القاعدة</span><b>{{ s.total }}</b><small>{{ s.real }} حقيقية · {{ s.sample }} نموذج</small></div>
+  <div class="kpi"><span>فرص أولوية</span><b>{{ s.priority }}</b><small>درجة ٧٠ أو أكتر</small></div>
+  <div class="kpi"><span>متوسط درجة الجدوى</span><b>{{ s.avg }}</b><small>من ١٠٠ بأوزان معلنة</small></div>
+  <div class="kpi"><span>تغطية التواصل</span><b>{{ s.contact_pct }}%</b><small>تليفون أو إيميل منشور</small></div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <div class="card-head"><h2>أعلى الفرص</h2><span>مرتبة بدرجة الجدوى</span></div>
+    <table>
+      <thead><tr><th>الشركة</th><th>القطاع</th><th>المكان</th><th>الدرجة</th><th>التصنيف</th></tr></thead>
+      <tbody>
+      {% for c in top %}
+        <tr>
+          <td class="name-cell"><a href="/medintel/company/{{ c.id }}"><b>{{ c.name }}</b></a><small>{{ 'قايمة رسمية' if c.status=='قايمة' else 'نموذج' }}</small></td>
+          <td>{{ c.sector }}</td>
+          <td>{{ c.location }}</td>
+          <td><span class="score">{{ c.score }}</span></td>
+          <td><span class="pill {{ c.tier }}">{{ c.tier_label }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>توزيع القطاعات</h2><span>{{ sectors|length }} قطاع</span></div>
+    <div class="card-body bars">
+      {% for sct in sectors %}
+      <div>
+        <div class="bar-top"><span>{{ sct.sector }}</span><b>{{ sct.count }} · {{ sct.avg }}</b></div>
+        <div class="track"><i style="width:{{ (sct.count / maxs * 100)|round(0) }}%"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid two" style="margin-top:14px">
+  <div class="card">
+    <div class="card-head"><h2>خريطة مصر بالمحافظات</h2><span>عدد الشركات في كل محافظة</span></div>
+    <div class="card-body">
+      <div class="gov-grid">
+        {% for g in govs %}
+        <a class="gov" href="/medintel/discover?gov={{ g.gov }}"><span>{{ g.gov }}</span><b>{{ g.count }}</b></a>
+        {% endfor %}
+      </div>
+      <p class="muted" style="margin:12px 0 0;font-size:11.5px">الخريطة التفاعلية (Smart Map) في المرحلة الجاية.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>إشارات حديثة</h2><span>من بيانات القايمة</span></div>
+    <div class="card-body">
+      {% for sig in signals %}
+      <div class="signal"><span class="when">{{ sig.when }}</span><span>{{ sig.text }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
