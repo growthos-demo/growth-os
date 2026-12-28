@@ -619,7 +619,7 @@ def medintel_overview(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="medintel/overview.html",
-        context={"page": "overview", "s": stats, "top": items[:8], "sectors": sectors,
+        context={"page": "overview", "s": stats, "top": [c for c in items if c["status"] == "قايمة"][:8], "sectors": sectors,
                  "maxs": maxs, "govs": govs, "signals": signals, "q": ""},
     )
 
