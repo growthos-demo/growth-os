@@ -501,17 +501,20 @@ def engines_page(request: Request):
 
 
 @app.get("/engine/{key}")
-def engine_page(request: Request, key: str):
+def engine_page(request: Request, key: str, business_id: int | None = None):
     con = connect()
     try:
-        b = one(con, "SELECT * FROM businesses ORDER BY id LIMIT 1")
+        if business_id:
+            b = one(con, "SELECT * FROM businesses WHERE id = ?", (business_id,))
+        else:
+            b = one(con, "SELECT * FROM businesses ORDER BY id LIMIT 1")
         payload = engine.latest_audit(con, b["id"]) if b else None
         tasks = engine.plan_tasks(con, b["id"]) if b else []
     finally:
         con.close()
-    if not payload:
+    if not b:
         return RedirectResponse("/engines", status_code=303)
-    model = engines_mod.build(key, payload, b, tasks)
+    model = engines_mod.build(key, payload or {}, b, tasks)
     if not model:
         return RedirectResponse("/engines", status_code=303)
     return templates.TemplateResponse(

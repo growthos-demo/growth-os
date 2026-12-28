@@ -44,12 +44,14 @@ def _services(text: str) -> list:
 
 
 def build(payload: dict, business: dict, tasks: list) -> dict:
+    payload = payload or {}
     site = payload.get("site") or {}
     sig = site.get("signals") or {}
     base = payload.get("baseline") or {}
     summary = payload.get("summary") or {}
     findings = payload.get("findings") or []
     metrics = payload.get("metrics") or {}
+    has_audit = bool(payload.get("summary"))
 
     url = business.get("website") or ""
     meta = sig.get("meta_description") or ""
@@ -135,9 +137,9 @@ def build(payload: dict, business: dict, tasks: list) -> dict:
                 },
                 {
                     "label": "درجة الفحص العام",
-                    "value": "%s%%" % summary.get("overall"),
-                    "note": "23 فحص مقاس على الموقع",
-                    "source": url,
+                    "value": ("%s%%" % summary.get("overall")) if has_audit else "—",
+                    "note": "23 فحص مقاس على الموقع" if has_audit else "مفيش موقع، فمفيش فحص — البيانات من مابس بس",
+                    "source": url if has_audit else (business.get("gmb_url") or ""),
                     "estimate": False,
                 },
                 {
