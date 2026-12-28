@@ -607,8 +607,8 @@ def medintel_overview(request: Request):
     top_branch = max(real, key=lambda c: c["branches"] or 0) if real else None
     no_contact = [c for c in real if not c["phone"] and not c["email"]]
     signals = []
-    if items:
-        lead = items[0]
+    if real:
+        lead = real[0]
         signals.append({"when": "أعلى درجة", "text": "%s بدرجة %s (%s)" % (lead["name"], lead["score"], lead["tier_label"])})
     if top_branch:
         signals.append({"when": "أكبر شبكة", "text": "%s بـ%s فرع/موقع منشور" % (top_branch["name"], top_branch["branches"])})
