@@ -1,0 +1,113 @@
+{% extends "medintel/base.html" %}
+{% block title %}Smart Map — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Smart Map</h1>
+    <p>خريطة مصر بمؤشرات مجمعة على مستوى المحافظة — {{ total }} شركة بعد الفلتر.</p>
+  </div>
+</div>
+<form class="filters" method="get" action="/medintel/map">
+  <select name="sector">
+    <option value="">كل القطاعات</option>
+    {% for s in sector_list %}<option value="{{ s }}" {% if f.sector==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="gov">
+    <option value="">كل المحافظات</option>
+    {% for g in gov_list %}<option value="{{ g }}" {% if f.gov==g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+  </select>
+  <button class="btn primary" type="submit">تطبيق</button>
+  <a class="btn" href="/medintel/map">إعادة ضبط</a>
+</form>
+
+<div class="split">
+  <div class="card mapcard">
+    <div class="card-head"><h2>توزيع الشركات</h2><span class="muted">حجم الدايرة = عدد الشركات</span></div>
+    <div class="card-body">
+      <div class="mapwrap">
+        <svg viewBox="{{ shape.vb }}" id="egmap" role="img" aria-label="خريطة مصر">
+          {% for ft in shape.features %}
+          <path class="govpath" d="{{ ft.d }}" data-gov="{{ ft.ar }}"></path>
+          {% endfor %}
+          {% for m in markers %}
+          <g class="marker" data-gov="{{ m.gov }}" data-count="{{ m.count }}" data-avg="{{ m.avg }}"
+             data-top="{{ m.top.name }}" data-topid="{{ m.top.id }}" data-sample="{{ m.sample }}">
+            <circle cx="{{ m.cx }}" cy="{{ m.cy }}" r="{{ 10 + m.count * 4 }}"></circle>
+            <text x="{{ m.cx }}" y="{{ m.cy + 4 }}" text-anchor="middle">{{ m.count }}</text>
+          </g>
+          {% endfor %}
+        </svg>
+        <div class="mapnote muted">الحدود: geoBoundaries (OpenStreetMap، رخصة ODbL) — والمؤشرات محسوبة من القايمة نفسها.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card preview" id="preview">
+    <div class="card-head"><h2 id="pv-gov">كل المحافظات</h2><span class="pill" id="pv-count">—</span></div>
+    <div class="card-body">
+      <div class="kv"><span>متوسط درجة الجدوى</span><b id="pv-avg">—</b></div>
+      <div class="kv"><span>أعلى شركة</span><b id="pv-top">—</b></div>
+      <div class="kv"><span>صفوف نموذجية</span><b id="pv-sample">—</b></div>
+      <a class="btn primary" id="pv-link" href="#" style="display:none;margin-top:10px">افتح ملف الشركة</a>
+      <p class="muted" style="font-size:11.5px;margin:10px 0 0">الشركة بتتحسب في كل محافظة بيذكرها عنوانها، واللي عنوانه «غير متحقق» مش على الخريطة.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h2>قايمة الشركات</h2><span class="muted">{{ total }} صف</span></div>
+  <div class="card-body" style="padding:0">
+    <table>
+      <thead><tr><th>الشركة</th><th>القطاع</th><th>المحافظة/المدينة</th><th>الدرجة</th><th>التصنيف</th><th>الحالة</th></tr></thead>
+      <tbody id="rows">
+        {% for c in rows %}
+        <tr data-govs="{{ c.gov }}">
+          <td><a href="/medintel/company/{{ c.id }}">{{ c.name }}</a></td>
+          <td>{{ c.sector }}</td>
+          <td>{{ c.gov }}</td>
+          <td><b>{{ c.score }}</b></td>
+          <td><span class="pill {{ c.tier }}">{{ c.tier_label }}</span></td>
+          <td>{% if c.status=='قايمة' %}<span class="pill ok">قايمة رسمية</span>{% else %}<span class="pill warn">نموذج</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if unplaced %}
+    <p class="muted" style="padding:12px 14px;font-size:12px">+ {{ unplaced|length }} شركة عنوانها «غير متحقق» فمش على الخريطة.</p>
+    {% endif %}
+  </div>
+</div>
+<script>
+(function(){
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#rows tr'));
+  var paths = Array.prototype.slice.call(document.querySelectorAll('.govpath'));
+  function select(gov){
+    document.getElementById('pv-gov').textContent = gov || 'كل المحافظات';
+    paths.forEach(function(p){ p.classList.toggle('on', p.dataset.gov === gov); });
+    document.querySelectorAll('.marker').forEach(function(m){ m.classList.toggle('on', m.dataset.gov === gov); });
+    var n = 0;
+    rows.forEach(function(r){
+      var show = !gov || (r.dataset.govs || '').indexOf(gov) >= 0;
+      r.style.display = show ? '' : 'none';
+      if (show) n++;
+    });
+    var m = document.querySelector('.marker[data-gov="' + gov + '"]');
+    document.getElementById('pv-count').textContent = (gov ? n : rows.length) + ' شركة';
+    var pvAvg = document.getElementById('pv-avg'), pvTop = document.getElementById('pv-top'),
+        pvSample = document.getElementById('pv-sample'), pvLink = document.getElementById('pv-link');
+    if (m) {
+      pvAvg.textContent = m.dataset.avg;
+      pvTop.textContent = m.dataset.top;
+      pvSample.textContent = m.dataset.sample;
+      pvLink.href = '/medintel/company/' + m.dataset.topid;
+      pvLink.style.display = '';
+    } else {
+      pvAvg.textContent = '—'; pvTop.textContent = '—'; pvSample.textContent = '—'; pvLink.style.display = 'none';
+    }
+  }
+  document.querySelectorAll('.marker').forEach(function(m){ m.addEventListener('click', function(){ select(m.dataset.gov); }); });
+  paths.forEach(function(p){ p.addEventListener('click', function(){ select(p.dataset.gov); }); });
+  select('');
+})();
+</script>
+{% endblock %}

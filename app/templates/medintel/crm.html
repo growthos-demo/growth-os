@@ -1,0 +1,62 @@
+{% extends "medintel/base.html" %}
+{% block title %}CRM & Pipeline — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>CRM &amp; Pipeline</h1>
+    <p>{{ total }} شركة على البورد. اسحب الكارت بين المراحل وكل حركة بتتحفظ فورًا.</p>
+  </div>
+</div>
+<div class="notice">الحفظ في قاعدة بيانات SQLite على السيرفر. على الخطة المجانية الملف بيتصفر مع كل نشر جديد، فالبورد بيبدأ فاضي بعد النشر، والبيانات بتفضل ثابتة بين التشغيل والإيقاف العادي.</div>
+
+<div class="kanban">
+  {% for key, label in stages %}
+  <div class="kcol" data-stage="{{ key }}">
+    <div class="khead"><span>{{ label }}</span><b>{{ board[key]|length }}</b></div>
+    <div class="kbody">
+      {% for item in board[key] %}
+      <div class="kcard" draggable="true" data-cid="{{ item.c.id }}">
+        <a href="/medintel/company/{{ item.c.id }}" class="kname">{{ item.c.name }}</a>
+        <div class="kmeta">{{ item.c.sector }} · {{ item.c.gov }}</div>
+        <div class="kfoot">
+          <span class="score">{{ item.c.score }}</span>
+          {% if item.c.status=='نموذج' %}<span class="pill warn">نموذج</span>{% endif %}
+          <button class="kdel" data-cid="{{ item.c.id }}" title="إزالة">×</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+(function(){
+  var dragId = null;
+  document.querySelectorAll('.kcard').forEach(function(card){
+    card.addEventListener('dragstart', function(e){ dragId = card.dataset.cid; e.dataTransfer.setData('text/plain', dragId); card.classList.add('dragging'); });
+    card.addEventListener('dragend', function(){ card.classList.remove('dragging'); });
+  });
+  document.querySelectorAll('.kcol').forEach(function(col){
+    col.addEventListener('dragover', function(e){ e.preventDefault(); col.classList.add('over'); });
+    col.addEventListener('dragleave', function(){ col.classList.remove('over'); });
+    col.addEventListener('drop', function(e){
+      e.preventDefault(); col.classList.remove('over');
+      var cid = e.dataTransfer.getData('text/plain') || dragId;
+      if (!cid) return;
+      fetch('/medintel/api/pipeline/move', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({company_id: cid, stage: col.dataset.stage})})
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if (j.ok) location.reload(); else alert('مش اتحفظ: ' + (j.error||'')); });
+    });
+  });
+  document.querySelectorAll('.kdel').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      fetch('/medintel/api/pipeline/remove', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({company_id: b.dataset.cid})}).then(function(){ location.reload(); });
+    });
+  });
+})();
+</script>
+{% endblock %}

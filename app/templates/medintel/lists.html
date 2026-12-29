@@ -1,0 +1,36 @@
+{% extends "medintel/base.html" %}
+{% block title %}Lead Lists — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Lead Lists</h1><p>قوايم عملاء بتتصدّر CSV بكل عمود ومصدره.</p></div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>قايمة جديدة</h2></div>
+  <div class="card-body">
+    <form method="post" action="/medintel/lists/create" class="inline-form">
+      <input name="name" placeholder="اسم القايمة، مثال: مصانع أدوية — الدلتا" required maxlength="80">
+      <button class="btn primary" type="submit">إنشاء</button>
+    </form>
+  </div>
+</div>
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h2>القوايم</h2><span class="muted">{{ lists|length }}</span></div>
+  <div class="card-body" style="padding:0">
+    <table>
+      <thead><tr><th>الاسم</th><th>عدد الشركات</th><th>تاريخ الإنشاء</th><th></th></tr></thead>
+      <tbody>
+        {% for l in lists %}
+        <tr>
+          <td><a href="/medintel/lists/{{ l.id }}">{{ l.name }}</a></td>
+          <td><b>{{ l.count }}</b></td>
+          <td class="muted">{{ l.created_at[:10] }}</td>
+          <td><a class="btn" href="/medintel/lists/{{ l.id }}/export.csv">تصدير CSV</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted" style="padding:16px">مفيش قوايم لسه — اعمل واحدة من فوق.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "medintel/base.html" %}
+{% block title %}{{ l.name }} — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>{{ l.name }}</h1><p>{{ rows|length }} شركة في القايمة.</p></div>
+  <div class="head-actions">
+    <a class="btn" href="/medintel/lists/{{ l.id }}/export.csv">تصدير CSV</a>
+    <a class="btn" href="/medintel/lists">كل القوايم</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>إضافة شركة</h2></div>
+  <div class="card-body">
+    <form method="post" action="/medintel/lists/{{ l.id }}/add" class="inline-form">
+      <select name="company_id" required>
+        <option value="">اختار شركة</option>
+        {% for c in companies %}<option value="{{ c.id }}">{{ c.name }} — {{ c.score }}{% if c.status=='نموذج' %} (نموذج){% endif %}</option>{% endfor %}
+      </select>
+      <input name="tags" placeholder="تاجات، مثال: أولوية، معرض القاهرة" maxlength="120">
+      <button class="btn primary" type="submit">إضافة</button>
+    </form>
+  </div>
+</div>
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h2>الشركات</h2></div>
+  <div class="card-body" style="padding:0">
+    <table>
+      <thead><tr><th>الشركة</th><th>القطاع</th><th>المحافظة</th><th>الدرجة</th><th>التليفون</th><th>تاجات</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="/medintel/company/{{ r.c.id }}">{{ r.c.name }}</a></td>
+          <td>{{ r.c.sector }}</td>
+          <td>{{ r.c.gov }}</td>
+          <td><b>{{ r.c.score }}</b></td>
+          <td>{{ r.c.phone or 'غير متحقق' }}</td>
+          <td>{% for t in (r.tags or '').split(',') if t.strip() %}<span class="tag">{{ t.strip() }}</span>{% else %}<span class="muted">—</span>{% endfor %}</td>
+          <td>{% if r.c.status=='قايمة' %}<span class="pill ok">قايمة رسمية</span>{% else %}<span class="pill warn">نموذج</span>{% endif %}</td>
+          <td>
+            <form method="post" action="/medintel/lists/{{ l.id }}/remove" style="display:inline">
+              <input type="hidden" name="company_id" value="{{ r.c.id }}">
+              <button class="btn small" type="submit">إزالة</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted" style="padding:16px">القايمة فاضية — ضيف شركة من فوق.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

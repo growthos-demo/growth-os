@@ -655,6 +655,175 @@ def medintel_soon(request: Request, page: str = "directory"):
     )
 
 
+# ------------------------------------------------------- MEDINTEL: map / CRM / lists
+
+import csv as _csv
+import io as _io
+import json as _json
+from fastapi import Form as _Form
+from fastapi.responses import JSONResponse as _JSON, Response as _Resp
+from .medintel import db as mdb
+from .medintel import geo as mgeo
+
+
+def _gov_of(c):
+    return mgeo.keys(c.get("gov"))
+
+
+@app.get("/medintel/map")
+def medintel_map(request: Request, sector: str = "", gov: str = ""):
+    items = medintel.filter_companies(sector=sector, gov=gov)
+    shape = mgeo.shape()
+    agg = {}
+    for c in items:
+        for g in _gov_of(c):
+            a = agg.setdefault(g, {"count": 0, "score_sum": 0, "top": None, "sample": 0})
+            a["count"] += 1
+            a["score_sum"] += c["score"] or 0
+            if c["status"] == "نموذج":
+                a["sample"] += 1
+            if a["top"] is None or (c["score"] or 0) > (a["top"]["score"] or 0):
+                a["top"] = {"id": c["id"], "name": c["name"], "score": c["score"]}
+    markers = []
+    for f in shape["features"]:
+        a = agg.get(f["ar"])
+        if not a:
+            continue
+        markers.append({"gov": f["ar"], "cx": f["cx"], "cy": f["cy"], "count": a["count"],
+                        "avg": round(a["score_sum"] / a["count"], 1), "top": a["top"], "sample": a["sample"]})
+    unplaced = [c for c in items if not _gov_of(c)]
+    return templates.TemplateResponse(
+        request=request, name="medintel/map.html",
+        context={"page": "map", "q": "", "shape": shape, "markers": markers, "rows": items,
+                 "unplaced": unplaced, "f": {"sector": sector, "gov": gov},
+                 "sector_list": medintel.sectors(), "gov_list": mgeo.GOVS, "total": len(items)},
+    )
+
+
+@app.get("/medintel/crm")
+def medintel_crm(request: Request):
+    items = {c["id"]: c for c in medintel.all_companies()}
+    real = [c for c in medintel.all_companies() if c["status"] == "قايمة"]
+    mdb.seed_if_empty([c["id"] for c in real[:3]])
+    board = {k: [] for k in mdb.STAGE_KEYS}
+    for cid, st in mdb.pipeline().items():
+        c = items.get(cid)
+        if not c:
+            continue
+        board[st["stage"]].append({"c": c, "updated_at": st["updated_at"]})
+    for k in board:
+        board[k].sort(key=lambda x: x["updated_at"], reverse=True)
+    return templates.TemplateResponse(
+        request=request, name="medintel/crm.html",
+        context={"page": "crm", "q": "", "board": board, "stages": mdb.STAGES,
+                 "total": sum(len(v) for v in board.values()), "db_path": mdb.DB_PATH},
+    )
+
+
+@app.post("/medintel/api/pipeline/move")
+async def medintel_move(request: Request):
+    data = await request.json()
+    try:
+        mdb.move_stage(int(data["company_id"]), str(data["stage"]))
+    except Exception as e:
+        return _JSON({"ok": False, "error": str(e)}, status_code=400)
+    return _JSON({"ok": True})
+
+
+@app.post("/medintel/api/pipeline/add")
+async def medintel_pipeline_add(request: Request):
+    data = await request.json()
+    try:
+        mdb.add_to_pipeline(int(data["company_id"]), str(data.get("stage", "new")))
+    except Exception as e:
+        return _JSON({"ok": False, "error": str(e)}, status_code=400)
+    return _JSON({"ok": True})
+
+
+@app.post("/medintel/api/pipeline/remove")
+async def medintel_pipeline_remove(request: Request):
+    data = await request.json()
+    mdb.remove_from_pipeline(int(data["company_id"]))
+    return _JSON({"ok": True})
+
+
+@app.post("/medintel/pipeline/add")
+def medintel_pipeline_add_form(company_id: int = _Form(...), next: str = _Form("/medintel/crm")):
+    mdb.add_to_pipeline(company_id, "new")
+    return RedirectResponse(next, status_code=303)
+
+
+@app.get("/medintel/lists")
+def medintel_lists(request: Request):
+    ls = mdb.lists()
+    return templates.TemplateResponse(
+        request=request, name="medintel/lists.html",
+        context={"page": "lists", "q": "", "lists": ls, "companies": medintel.all_companies()},
+    )
+
+
+@app.get("/medintel/lists/{lid}")
+def medintel_list_detail(request: Request, lid: int):
+    l = mdb.get_list(lid)
+    if not l:
+        return RedirectResponse("/medintel/lists", status_code=303)
+    by_id = {c["id"]: c for c in medintel.all_companies()}
+    rows = []
+    for it in l["items"]:
+        c = by_id.get(it["company_id"])
+        if c:
+            rows.append({"c": c, "tags": it["tags"], "added_at": it["added_at"]})
+    return templates.TemplateResponse(
+        request=request, name="medintel/list.html",
+        context={"page": "lists", "q": "", "l": l, "rows": rows, "companies": medintel.all_companies()},
+    )
+
+
+@app.post("/medintel/lists/create")
+def medintel_list_create(name: str = _Form(...)):
+    lid = mdb.create_list(name)
+    return RedirectResponse("/medintel/lists/%d" % lid, status_code=303)
+
+
+@app.post("/medintel/lists/{lid}/add")
+def medintel_list_add(lid: int, company_id: int = _Form(...), tags: str = _Form("")):
+    mdb.list_add(lid, company_id, tags)
+    return RedirectResponse("/medintel/lists/%d" % lid, status_code=303)
+
+
+@app.post("/medintel/lists/{lid}/remove")
+def medintel_list_del_item(lid: int, company_id: int = _Form(...)):
+    mdb.list_remove(lid, company_id)
+    return RedirectResponse("/medintel/lists/%d" % lid, status_code=303)
+
+
+@app.post("/medintel/lists/{lid}/delete")
+def medintel_list_delete(lid: int):
+    mdb.delete_list(lid)
+    return RedirectResponse("/medintel/lists", status_code=303)
+
+
+@app.get("/medintel/lists/{lid}/export.csv")
+def medintel_list_export(lid: int):
+    l = mdb.get_list(lid)
+    if not l:
+        return RedirectResponse("/medintel/lists", status_code=303)
+    by_id = {c["id"]: c for c in medintel.all_companies()}
+    buf = _io.StringIO()
+    w = _csv.writer(buf)
+    w.writerow(["الاسم", "القطاع", "المحافظة", "درجة الجدوى", "التصنيف", "التليفون", "الإيميل",
+                "الموقع", "عدد الفروع", "الحالة", "التاجات", "المصدر"])
+    for it in l["items"]:
+        c = by_id.get(it["company_id"])
+        if not c:
+            continue
+        w.writerow([c["name"], c["sector"], c["gov"], c["score"], c["tier_label"], c["phone"],
+                    c["email"], c["website"], c["branches"], c["status"], it["tags"], c["source"]])
+    data = "\ufeff" + buf.getvalue()
+    return _Resp(data, media_type="text/csv; charset=utf-8",
+                 headers={"Content-Disposition": 'attachment; filename="medintel-list-%d.csv"' % lid})
+
+
 @app.get("/health")
 def health():
     return {"ok": True}

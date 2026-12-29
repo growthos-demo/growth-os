@@ -64,10 +64,17 @@
           {% if c.email %}<span class="tag ok">إيميل</span>{% endif %}
           {% if not c.phone and not c.email %}<span class="tag warn">غير متحقق</span>{% endif %}
         </td>
+        <td>
+          <form method="post" action="/medintel/pipeline/add" style="display:inline">
+            <input type="hidden" name="company_id" value="{{ c.id }}">
+            <input type="hidden" name="next" value="/medintel/discover">
+            <button class="btn small" type="submit">+ Pipeline</button>
+          </form>
+        </td>
       </tr>
     {% endfor %}
     {% if not rows %}
-      <tr><td colspan="9" class="muted" style="padding:22px">مفيش نتايج مطابقة للفلاتر دي.</td></tr>
+      <tr><td colspan="10" class="muted" style="padding:22px">مفيش نتايج مطابقة للفلاتر دي.</td></tr>
     {% endif %}
     </tbody>
   </table>
