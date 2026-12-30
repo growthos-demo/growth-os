@@ -1,0 +1,31 @@
+{% extends "medintel/base.html" %}
+{% block title %}Data Sources — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Data Sources</h1><p>حالة كل مصدر زي ما هي فعلًا. اللي مش متصل مكتوب غير متصل، ومفيش مصدر بيظهر متصل وهو مش متصل.</p></div></div>
+<div class="card">
+  <div class="card-head"><h2>المصادر</h2><span class="muted">{{ rows|length }} مصدر</span></div>
+  <div class="card-body" style="padding:0">
+    <table>
+      <thead><tr><th>المصدر</th><th>النوع</th><th>الحالة</th><th>آخر تحديث</th><th>يغطي</th><th>الثقة</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><b>{{ r.name }}</b></td>
+          <td>{{ r.kind }}</td>
+          <td>
+            {% if r.status == 'متصل' %}<span class="pill ok">متصل</span>
+            {% elif r.status == 'مرجع' or r.status == 'متاح كرابط' %}<span class="pill warn">{{ r.status }}</span>
+            {% else %}<span class="pill unv">غير متصل</span>{% endif %}
+          </td>
+          <td>{{ r.last }}</td>
+          <td>{% if r.covers %}{{ r.covers }} شركة{% else %}—{% endif %}</td>
+          <td>{{ r.confidence }}</td>
+          <td class="muted" style="max-width:420px">{{ r.note }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="muted" style="font-size:11.5px;margin-top:10px">الصفوف النموذجية (٨) مش محسوبة في عمود «يغطي» — العمود بيعدّ شركات القايمة الرسمية بس.</p>
+{% endblock %}

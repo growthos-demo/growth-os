@@ -1,0 +1,20 @@
+{% extends "medintel/base.html" %}
+{% block title %}Growth Signals — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Growth Signals</h1>
+<p>إشارات مشتقة من أعمدة القايمة ({{ n }} شركة). كل كارت بيقول القاعدة اللي اتحسبت بيها — مفيش إشارة من مصدر خارجي لسه.</p></div></div>
+{% for g in groups %}
+<div class="card" style="margin-bottom:14px">
+  <div class="card-head"><h2>{{ g.title }}</h2><span class="pill {{ 'ok' if g.companies else 'unv' }}">{{ g.companies|length }} شركة</span></div>
+  <div class="card-body">
+    <p class="muted" style="margin:0 0 8px;font-size:12px">القاعدة: {{ g.why }}</p>
+    {% for c in g.companies %}
+      <a class="chip" href="/medintel/company/{{ c.id }}">{{ c.name }} · {{ c.score }}</a>
+    {% else %}
+      <span class="muted" style="font-size:12px">مفيش شركة مطابقة للقاعدة دي في القايمة الحالية.</span>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+<p class="muted" style="font-size:11.5px">الإشارات دي بتتحدث لوحدها لما القايمة تتحدث. ربط مصادر خارجية (Maps / LinkedIn / إعلانات) هيخلي فيه إشارات أحدث من البيانات نفسها.</p>
+{% endblock %}

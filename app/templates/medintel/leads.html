@@ -1,0 +1,56 @@
+{% extends "medintel/base.html" %}
+{% block title %}High-Value Leads — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>High-Value Leads</h1>
+  <p>{{ total }} فرصة من {{ all_real }} شركة في القايمة، مرتبة بدرجة الجدوى. كل سبب مكتوب جنب الشركة جاي من أعمدة القايمة نفسها.</p></div>
+</div>
+<form class="filters" method="get" action="/medintel/leads">
+  <select name="tier">
+    <option value="">كل التصنيفات</option>
+    {% for t in ['أولوية','عالية','متوسطة','منخفضة'] %}<option value="{{ t }}" {% if f.tier==t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  <select name="sector">
+    <option value="">كل القطاعات</option>
+    {% for s in sector_list %}<option value="{{ s }}" {% if f.sector==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="contact">
+    <option value="">التواصل: الكل</option>
+    <option value="yes" {% if f.contact=='yes' %}selected{% endif %}>فيه تواصل منشور</option>
+    <option value="no" {% if f.contact=='no' %}selected{% endif %}>مفيش تواصل منشور</option>
+  </select>
+  <button class="btn primary" type="submit">تطبيق</button>
+  <a class="btn" href="/medintel/leads">إعادة ضبط</a>
+</form>
+<div class="card">
+  <div class="card-head"><h2>الفرص</h2><span class="muted">{{ total }} صف</span></div>
+  <div class="card-body" style="padding:0">
+    <table>
+      <thead><tr><th>#</th><th>الشركة</th><th>القطاع</th><th>الدرجة</th><th>التصنيف</th><th>ليه الشركة دي</th><th>التواصل</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="muted">{{ loop.index }}</td>
+          <td><a href="/medintel/company/{{ r.c.id }}">{{ r.c.name }}</a></td>
+          <td>{{ r.c.sector }}</td>
+          <td><span class="score">{{ r.c.score }}</span></td>
+          <td><span class="pill {{ r.c.tier }}">{{ r.c.tier_label }}</span></td>
+          <td class="reasons">{% for x in r.reasons %}<span class="tag">{{ x }}</span>{% endfor %}</td>
+          <td>{% if r.has_contact %}<span class="pill ok">منشور</span>{% else %}<span class="pill unv">غير متحقق</span>{% endif %}</td>
+          <td>
+            <form method="post" action="/medintel/pipeline/add" style="display:inline">
+              <input type="hidden" name="company_id" value="{{ r.c.id }}">
+              <input type="hidden" name="next" value="/medintel/leads">
+              <button class="btn small" type="submit">+ Pipeline</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted" style="padding:20px">مفيش نتايج بالفلاتر دي.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="muted" style="font-size:11.5px;margin-top:10px">الدرجة والأسباب محسوبة من أعمدة القايمة (حجم، مواقع، محفظة، رقمي، تواصل). مفيش إيراد ولا ميزانية ولا قدرة شرائية معروضة كرقم — الحقل ده مش موجود في البيانات ومتوسم «غير متحقق» في ملف الشركة.</p>
+{% endblock %}

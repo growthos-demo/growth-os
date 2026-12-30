@@ -824,6 +824,62 @@ def medintel_list_export(lid: int):
                  headers={"Content-Disposition": 'attachment; filename="medintel-list-%d.csv"' % lid})
 
 
+# ------------------------------------------- MEDINTEL: analysis screens
+
+from .medintel import derive as mdrv
+
+
+@app.get("/medintel/leads")
+def medintel_leads(request: Request, tier: str = "", sector: str = "", contact: str = ""):
+    rows = mdrv.high_value_leads(tier=tier, sector=sector, contact=contact)
+    return templates.TemplateResponse(
+        request=request, name="medintel/leads.html",
+        context={"page": "leads", "q": "", "rows": rows, "f": {"tier": tier, "sector": sector, "contact": contact},
+                 "sector_list": medintel.sectors(), "total": len(rows), "all_real": len(mdrv.real())},
+    )
+
+
+@app.get("/medintel/analytics")
+def medintel_analytics(request: Request):
+    return templates.TemplateResponse(
+        request=request, name="medintel/analytics.html",
+        context={"page": "analytics", "q": "", "a": mdrv.analytics(), "s": medintel.stats()},
+    )
+
+
+@app.get("/medintel/sources")
+def medintel_sources(request: Request):
+    return templates.TemplateResponse(
+        request=request, name="medintel/sources.html",
+        context={"page": "sources", "q": "", "rows": mdrv.sources()},
+    )
+
+
+@app.get("/medintel/signals")
+def medintel_signals(request: Request):
+    return templates.TemplateResponse(
+        request=request, name="medintel/signals.html",
+        context={"page": "signals", "q": "", "groups": mdrv.signals(), "n": len(mdrv.real())},
+    )
+
+
+@app.get("/medintel/decision")
+def medintel_decision(request: Request):
+    rows = mdrv.decision_makers()
+    return templates.TemplateResponse(
+        request=request, name="medintel/decision.html",
+        context={"page": "decision", "q": "", "rows": rows, "n": len(rows)},
+    )
+
+
+@app.get("/medintel/ads")
+def medintel_ads(request: Request):
+    return templates.TemplateResponse(
+        request=request, name="medintel/ads.html",
+        context={"page": "ads", "q": "", "d": mdrv.ads()},
+    )
+
+
 @app.get("/health")
 def health():
     return {"ok": True}

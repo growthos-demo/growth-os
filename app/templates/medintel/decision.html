@@ -1,0 +1,27 @@
+{% extends "medintel/base.html" %}
+{% block title %}Decision Makers — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Decision Makers</h1>
+<p>{{ n }} شركة. الأسماء المنشورة لسه مش متحققة — اللي في الجدول هو الوظيفة المستهدفة (توصية) ومسار التواصل المنشور فعلًا.</p></div></div>
+<div class="notice">مفيش اسم صانع قرار واحد في القايمة الرسمية، فكل الأسماء «غير متحقق». العمود اللي فيه قيمة حقيقية هو مسار التواصل: موقع رسمي / تليفون / إيميل — منشور ومتحقق في القايمة.</div>
+<div class="card">
+  <div class="card-head"><h2>الشركات</h2><span class="muted">{{ n }} صف</span></div>
+  <div class="card-body" style="padding:0">
+    <table>
+      <thead><tr><th>الشركة</th><th>القطاع</th><th>الاسم المنشور</th><th>الوظيفة المستهدفة (توصية)</th><th>مسار التواصل المنشور</th><th>المصدر</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="/medintel/company/{{ r.c.id }}">{{ r.c.name }}</a></td>
+          <td>{{ r.c.sector }}</td>
+          <td><span class="pill unv">غير متحقق</span></td>
+          <td>{{ r.role }}</td>
+          <td>{{ r.path }}</td>
+          <td>{% if r.site %}<a href="{{ r.site }}" target="_blank" rel="noopener" style="color:#315CF5">صفحة الشركة</a>{% else %}<span class="muted">غير متحقق</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

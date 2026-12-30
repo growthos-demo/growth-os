@@ -1,0 +1,40 @@
+{% extends "medintel/base.html" %}
+{% block title %}Advertising Intelligence — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Advertising Intelligence</h1>
+<p>اللي متاح فعلًا: نقاط الحضور الرقمي المنشورة في القايمة (من ١٥) ووجود موقع رسمي. الإعلانات نفسها مش مرصودة لأن مفيش مصدر إعلانات متصل.</p></div></div>
+<div class="notice">«إعلانات مرصودة» = غير متوفر. مش بنعرض إعلان ولا ميزانية ولا إنفاق من غير مصدر. لو ربطنا Meta Ad Library أو Google Ads Transparency، العمود ده يبقى حقيقي.</div>
+<div class="kpis">
+  <div class="kpi"><span>شركات بموقع رسمي</span><b>{{ d.with_site }}</b><i>من {{ d.n }}</i></div>
+  <div class="kpi"><span>أعلى متوسط رقمي لقطاع</span><b>{{ d.max_avg }}</b><i>من ١٥</i></div>
+  <div class="kpi"><span>إعلانات مرصودة</span><b>—</b><i>غير متوفر (مفيش مصدر)</i></div>
+</div>
+<div class="grid2">
+  <div class="card">
+    <div class="card-head"><h2>متوسط الحضور الرقمي بالقطاع</h2></div>
+    <div class="card-body bars">
+      {% for s in d.sectors %}
+      <div>
+        <div class="bar-top"><span>{{ s.sector }} <span class="muted">({{ s.site }}/{{ s.count }} بموقع)</span></span><b>{{ s.avg }}</b></div>
+        <div class="track"><i style="width:{{ (s.avg / d.max_avg * 100)|round(0) }}%"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>أعلى الشركات رقميًا</h2></div>
+    <div class="card-body" style="padding:0">
+      <table><thead><tr><th>الشركة</th><th>نقاط</th><th>موقع</th><th>ملاحظة القايمة</th></tr></thead><tbody>
+        {% for r in d.rows[:12] %}
+        <tr>
+          <td><a href="/medintel/company/{{ r.c.id }}">{{ r.c.name }}</a></td>
+          <td><b>{{ r.digital.points }}</b>/{{ r.digital.weight }}</td>
+          <td>{% if r.site %}<span class="pill ok">منشور</span>{% else %}<span class="pill unv">غير متحقق</span>{% endif %}</td>
+          <td class="muted">{{ r.c.digital_note or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}

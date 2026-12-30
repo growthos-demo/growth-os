@@ -1,0 +1,53 @@
+{% extends "medintel/base.html" %}
+{% block title %}Analytics — MEDINTEL{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Analytics</h1><p>كل رقم هنا محسوب من {{ a.n }} شركة في القايمة الرسمية (الصفوف النموذجية مش داخلة في الحساب).</p></div></div>
+<div class="kpis">
+  <div class="kpi"><span>متوسط الدرجة</span><b>{{ s.avg }}</b><i>من ١٠٠</i></div>
+  <div class="kpi"><span>إجمالي الفروع المنشورة</span><b>{{ a.total_branches }}</b><i>مجموع عمود عدد الفروع</i></div>
+  <div class="kpi"><span>متوسط نقاط الحضور الرقمي</span><b>{{ a.digital_avg }}</b><i>من ١٥</i></div>
+  <div class="kpi"><span>شركات عندها موقع</span><b>{{ a.fields[-1].ok }}</b><i>من {{ a.n }}</i></div>
+</div>
+<div class="grid2">
+  <div class="card">
+    <div class="card-head"><h2>توزيع الدرجات</h2></div>
+    <div class="card-body bars">
+      {% for b in a.bands %}
+      <div>
+        <div class="bar-top"><span>{{ b.label }}</span><b>{{ b.count }}</b></div>
+        <div class="track"><i style="width:{{ (b.count / a.max_band * 100)|round(0) }}%"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>تغطية الحقول المنشورة</h2><span class="muted">نسبة الشركات اللي عندها الحقل</span></div>
+    <div class="card-body bars">
+      {% for f in a.fields %}
+      <div>
+        <div class="bar-top"><span>{{ f.label }}</span><b>{{ f.pct }}% ({{ f.ok }})</b></div>
+        <div class="track"><i style="width:{{ f.pct }}%"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  <div class="card">
+    <div class="card-head"><h2>متوسط الدرجة بالقطاع</h2></div>
+    <div class="card-body" style="padding:0">
+      <table><thead><tr><th>القطاع</th><th>عدد</th><th>متوسط</th><th>فروع</th></tr></thead><tbody>
+        {% for x in a.sectors %}<tr><td>{{ x.sector }}</td><td>{{ x.count }}</td><td><b>{{ x.avg }}</b></td><td>{{ x.branches }}</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>التوزيع بالمحافظة</h2><span class="muted">الشركة بتتحسب في كل محافظة بيذكرها عنوانها</span></div>
+    <div class="card-body" style="padding:0">
+      <table><thead><tr><th>المحافظة</th><th>عدد الشركات</th></tr></thead><tbody>
+        {% for g in a.govs %}<tr><td>{{ g.gov }}</td><td><b>{{ g.count }}</b></td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}
