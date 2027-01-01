@@ -716,7 +716,7 @@ def medintel_crm(request: Request):
     return templates.TemplateResponse(
         request=request, name="medintel/crm.html",
         context={"page": "crm", "q": "", "board": board, "stages": mdb.STAGES,
-                 "total": sum(len(v) for v in board.values()), "db_path": mdb.DB_PATH},
+                 "total": sum(len(v) for v in board.values()), "db_path": mdb.DB_PATH, "backend": mdb.backend_name()},
     )
 
 
